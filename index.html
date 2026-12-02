@@ -670,6 +670,118 @@
     let hideNames = false;
     const filesStore = { op: {1:[], 2:[]}, est: {1:[], 2:[]}, phd: {1:[], 2:[]}, per: {1:[], 2:[]} };
 
+    // DICCIONARIO DE CÓDIGOS DIVIPOLA (DANE) A NOMBRE DE CIUDAD / MUNICIPIO
+    const divipolaMap = {
+      '68001': 'BUCARAMANGA', '68081': 'BARRANCABERMEJA', '68276': 'FLORIDABLANCA',
+      '68307': 'GIRÓN', '68547': 'PIEDECUESTA', '68679': 'SAN GIL', '68755': 'SOCORRO',
+      '68432': 'MÁLAGA', '68861': 'VÉLEZ', '68077': 'BARBOSA', '68190': 'CIMITARRA',
+      '68575': 'PUERTO WILCHES', '68655': 'SABANA DE TORRES', '68689': 'SAN VICENTE DE CHUCURÍ',
+      '68406': 'LEBRIJA', '68615': 'RIONEGRO', '68167': 'CHARALÁ', '68464': 'MOGOTES',
+      '54001': 'CÚCUTA', '54498': 'OCAÑA', '54518': 'PAMPLONA', '54874': 'VILLA DEL ROSARIO',
+      '54405': 'LOS PATIOS', '54810': 'TIBÚ', '54003': 'ÁBREGO', '54206': 'CONVENCIÓN',
+      '54245': 'EL CARMEN', '54720': 'SARDINATA', '54820': 'TOLEDO', '54172': 'CHINÁCOTA',
+      '81001': 'ARAUCA', '81736': 'SARAVENA', '81794': 'TAME', '81065': 'ARAUQUITA',
+      '81300': 'FORTUL', '81220': 'CRAVO NORTE', '81591': 'PUERTO RONDÓN',
+      '20001': 'VALLEDUPAR', '20011': 'AGUACHICA', '20013': 'AGUSTÍN CODAZZI',
+      '20175': 'CHIMICHAGUA', '20178': 'CHIRIGUANÁ', '20228': 'CURUMANÍ',
+      '20550': 'PELAYA', '20614': 'RÍO DE ORO', '20710': 'SAN ALBERTO', '20770': 'SAN MARTÍN',
+      '11001': 'BOGOTÁ D.C.', '25214': 'COTA', '25754': 'SOACHA', '25175': 'CHÍA',
+      '25899': 'ZIPAQUIRÁ', '25269': 'FACATATIVÁ', '25290': 'FUSAGASUGÁ', '25307': 'GIRARDOT',
+      '25473': 'MOSQUERA', '25430': 'MADRID', '25286': 'FUNZA', '25126': 'CAJICÁ',
+      '05001': 'MEDELLÍN', '05088': 'BELLO', '05360': 'ITAGÜÍ', '05266': 'ENVIGADO', '05615': 'RIONEGRO (ANT.)',
+      '08001': 'BARRANQUILLA', '08758': 'SOLEDAD', '13001': 'CARTAGENA', '47001': 'SANTA MARTA',
+      '76001': 'CALI', '76520': 'PALMIRA', '76109': 'BUENAVENTURA', '76834': 'TULUÁ',
+      '15001': 'TUNJA', '15238': 'DUITAMA', '15759': 'SOGAMOSO', '15176': 'CHIQUINQUIRÁ',
+      '50001': 'VILLAVICENCIO', '66001': 'PEREIRA', '17001': 'MANIZALES', '63001': 'ARMENIA',
+      '73001': 'IBAGUÉ', '41001': 'NEIVA', '52001': 'PASTO', '19001': 'POPAYÁN', '23001': 'MONTERÍA'
+    };
+
+    // DICCIONARIO DE CÓDIGOS CIE-10 A NOMBRE CLÍNICO
+    const cie10Map = {
+      'A91X': 'Fiebre del dengue hemorrágico',
+      'A90X': 'Fiebre del dengue [dengue clásico]',
+      'A09X': 'Diarrea y gastroenteritis de presunto origen infeccioso',
+      'A099': 'Gastroenteritis y colitis de origen no especificado',
+      'K359': 'Apendicitis aguda, no especificada',
+      'K358': 'Apendicitis aguda, otras y las no especificadas',
+      'K802': 'Cálculo de la vesícula biliar sin colecistitis',
+      'K800': 'Cálculo de la vesícula biliar con colecistitis aguda',
+      'K801': 'Cálculo de la vesícula biliar con otra colecistitis',
+      'K810': 'Colecistitis aguda',
+      'K922': 'Hemorragia gastrointestinal, no especificada',
+      'K566': 'Otras obstrucciones intestinales y las no especificadas',
+      'K409': 'Hernia inguinal unilateral o no especificada sin obstrucción ni gangrena',
+      'N390': 'Infección de vías urinarias, sitio no especificado',
+      'N201': 'Cálculo del uréter',
+      'N200': 'Cálculo del riñón',
+      'N10X': 'Nefritis tubulointersticial aguda (Pielonefritis aguda)',
+      'S700': 'Contusión de la cadera',
+      'S720': 'Fractura del cuello del fémur',
+      'S822': 'Fractura de la diáfisis de la tibia',
+      'S060': 'Concusión cerebral',
+      'R100': 'Abdomen agudo',
+      'R104': 'Otros dolores abdominales y los no especificados',
+      'R198': 'Otros síntomas y signos especificados que involucran el sistema digestivo y el abdomen',
+      'R509': 'Fiebre, no especificada',
+      'R51X': 'Cefalea',
+      'R074': 'Dolor en el pecho, no especificado',
+      'R55X': 'Síncope y colapso',
+      'J22X': 'Infección aguda no especificada de las vías respiratorias inferiores',
+      'J441': 'Enfermedad pulmonar obstructiva crónica con exacerbación aguda, no especificada',
+      'J189': 'Neumonía, no especificada',
+      'J459': 'Asma, no especificada',
+      'J069': 'Infección aguda de las vías respiratorias superiores, no especificada',
+      'D696': 'Trombocitopenia no especificada',
+      'D649': 'Anemia de tipo no especificado',
+      'I10X': 'Hipertensión esencial (primaria)',
+      'I219': 'Infarto agudo del miocardio, sin otra especificación',
+      'I500': 'Insuficiencia cardíaca congestiva',
+      'I639': 'Infarto cerebral, no especificado',
+      'E119': 'Diabetes mellitus no insulinodependiente, sin mención de complicación',
+      'G409': 'Epilepsia, tipo no especificado',
+      'O470': 'Falso trabajo de parto antes de las 37 semanas completas de gestación',
+      'O610': 'Fracaso de la inducción médica del trabajo de parto',
+      'O800': 'Parto único espontáneo, presentación cefálica de vértice',
+      'O829': 'Parto por cesárea, sin otra especificación',
+      'L031': 'Celulitis de otras partes de los miembros'
+    };
+
+    function resolverNombreCiudad(rawVal) {
+      if (rawVal === null || rawVal === undefined) return 'SIN CIUDAD';
+      let txt = String(rawVal).trim();
+      if (!txt) return 'SIN CIUDAD';
+      const numMatch = txt.replace(/\.0$/, '').match(/^0*(\d{4,5})$/);
+      if (numMatch) {
+        const code5 = numMatch[1].padStart(5, '0');
+        return divipolaMap[code5] || `MUNICIPIO (${code5})`;
+      }
+      const prefixMatch = txt.match(/^0*(\d{4,5})\s*[-–:]\s*(.+)$/);
+      if (prefixMatch) {
+        const code5 = prefixMatch[1].padStart(5, '0');
+        return divipolaMap[code5] || prefixMatch[2].trim().toUpperCase();
+      }
+      return txt.toUpperCase();
+    }
+
+    function resolverNombreDiagnostico(rawCode, rawDesc) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      const desc = String(rawDesc || '').trim();
+      if (!code && !desc) return 'SIN DIAGNÓSTICO';
+      if (desc && desc.toUpperCase() !== code) {
+        return code ? `${code} · ${desc}` : desc;
+      }
+      // Si viene solo el código o "COD - DESC"
+      const splitMatch = code.match(/^([A-Z]\d{2,3}[A-Z0-9]?)\s*[-–:]\s*(.+)$/);
+      if (splitMatch) {
+        return `${splitMatch[1]} · ${splitMatch[2]}`;
+      }
+      const cleanCode = code.replace(/\./g, '');
+      if (cie10Map[cleanCode]) {
+        return `${cleanCode} · ${cie10Map[cleanCode]}`;
+      }
+      return code || desc;
+    }
+
     let opRows = [];
     let estData = {
       totalEventos: 0, baseFiltrada: 0, excluidos: 0,
@@ -685,7 +797,6 @@
     let inactStats = { eventos: 0, dias: 0, pde: 0, epsDias: 0, ipsDias: 0 };
     let chMes = null, chDia = null, chPhd = null;
 
-    // Verificar estado de librería XLSX
     window.addEventListener('load', () => {
       const st = document.getElementById('xlsx-status');
       if (typeof XLSX !== 'undefined') {
@@ -697,7 +808,6 @@
       }
     });
 
-    // Configurar Drag & Drop en las 8 zonas de carga
     document.querySelectorAll('.drop-zone').forEach(zone => {
       zone.addEventListener('dragover', e => {
         e.preventDefault();
@@ -741,7 +851,7 @@
           const text = new TextDecoder('utf-8').decode(new Uint8Array(ev.target.result));
           rows = parseCSVFallback(text);
         } else {
-          alert('Tu red bloqueó el lector de .xlsx externo. Guarda el archivo en Excel como "CSV (delimitado por comas)" y súbelo aquí.');
+          alert('Tu red corporativa bloqueó el lector de .xlsx externo. Guarda el archivo en Excel como "CSV (delimitado por comas)" y súbelo aquí.');
           return;
         }
 
@@ -761,9 +871,60 @@
       const ks = Object.keys(obj);
       for (const k of keys) {
         const f = ks.find(x => x.toUpperCase().trim().includes(k));
-        if (f !== undefined) return obj[f];
+        if (f !== undefined && String(obj[f]).trim() !== '') return obj[f];
       }
       return '';
+    }
+
+    function getCiudadNombre(obj) {
+      const ks = Object.keys(obj);
+      const nameKeys = ['NOMBRE_CIUDAD', 'NOMBRE_MUNICIPIO', 'NOM_MPIO', 'NOM_CIUDAD', 'DESC_MPIO', 'CIUDAD', 'MUNICIPIO', 'SEDE', 'LOCALIDAD'];
+      for (const k of nameKeys) {
+        const f = ks.find(x => {
+          const up = x.toUpperCase().trim();
+          return up.includes(k) && !up.includes('COD') && !up.includes('DIVIPOLA');
+        });
+        if (f !== undefined && String(obj[f]).trim() !== '') {
+          return resolverNombreCiudad(obj[f]);
+        }
+      }
+      const codeKeys = ['COD_CIUDAD', 'COD_MPIO', 'DIVIPOLA', 'CIUDAD', 'MUNICIPIO'];
+      for (const k of codeKeys) {
+        const f = ks.find(x => x.toUpperCase().trim().includes(k));
+        if (f !== undefined && String(obj[f]).trim() !== '') {
+          return resolverNombreCiudad(obj[f]);
+        }
+      }
+      return 'SIN CIUDAD';
+    }
+
+    function getDiagnosticoNombre(obj) {
+      const ks = Object.keys(obj);
+      let codeVal = '';
+      let descVal = '';
+
+      const codeKeys = ['CIE10', 'CIE_10', 'COD_DX', 'COD_DIAG', 'DIAGNOSTICO_PRINCIPAL', 'DIAGNOSTICO', 'DX'];
+      for (const k of codeKeys) {
+        const f = ks.find(x => {
+          const up = x.toUpperCase().trim();
+          return up.includes(k) && !up.includes('DESC') && !up.includes('NOM');
+        });
+        if (f !== undefined && String(obj[f]).trim() !== '') {
+          codeVal = String(obj[f]).trim();
+          break;
+        }
+      }
+
+      const descKeys = ['DESC_DX', 'DESC_DIAG', 'DESCRIPCION_DIAG', 'DESCRIPCION_CIE', 'NOMBRE_DIAG', 'NOM_DX', 'DESCRIPCION'];
+      for (const k of descKeys) {
+        const f = ks.find(x => x.toUpperCase().trim().includes(k));
+        if (f !== undefined && String(obj[f]).trim() !== '') {
+          descVal = String(obj[f]).trim();
+          break;
+        }
+      }
+
+      return resolverNombreDiagnostico(codeVal, descVal);
     }
 
     function formatDateCell(val) {
@@ -778,8 +939,6 @@
       return String(val).trim().slice(0, 10);
     }
 
-    // Regla estricta de exclusión solicitada:
-    // Excluir por tipo de egreso/origen/evento: muerte, recién nacidos, cesáreas, parto, salida voluntaria, remitidos y programados
     function esExcluidoEstanciaCorta(r) {
       const origen = String(getVal(r, ['ORIGEN', 'TIPO_INGRESO', 'INGRESO_TIPO'])).toUpperCase();
       const egreso = String(getVal(r, ['TIPO_EGRESO', 'EGRESO', 'DESTINO', 'ESTADO_SALIDA', 'MOTIVO'])).toUpperCase();
@@ -811,7 +970,7 @@
           serv: String(getVal(r, ['SERVICIO', 'EVENTO', 'UNIDAD']) || 'HOSPITALIZACION MEDICA'),
           pac: String(getVal(r, ['NOMBRE', 'PACIENTE', 'USUARIO']) || `PACIENTE ${i + 1}`),
           doc: String(getVal(r, ['DOCUMENTO', 'DOC', 'CEDULA', 'IDENTIFICACION']) || '—'),
-          dx: String(getVal(r, ['DIAGNOSTICO', 'CIE10', 'DX']) || '—'),
+          dx: getDiagnosticoNombre(r),
           est: String(getVal(r, ['TIPO_EGRESO', 'ORIGEN', 'ESTADO', 'MOTIVO']) || 'No Programado'),
           excluido: esExcluidoEstanciaCorta(r)
         };
@@ -847,7 +1006,7 @@
         if (d === 1) { mapEv[ev].d1++; mapEv[ev].tot++; }
         if (d === 2 || d === 3) { mapEv[ev].d23++; mapEv[ev].tot++; }
 
-        const ciu = String(getVal(r, ['CIUDAD', 'MUNICIPIO']) || 'SIN CIUDAD').toUpperCase();
+        const ciu = getCiudadNombre(r);
         if (!mapCiu[ciu]) mapCiu[ciu] = { c: ciu, b: 0, tot: 0 };
         mapCiu[ciu].b++; if (is13) mapCiu[ciu].tot++;
 
@@ -855,7 +1014,8 @@
         if (!mapIps[ips]) mapIps[ips] = { i: ips, b: 0, tot: 0 };
         mapIps[ips].b++; if (is13) mapIps[ips].tot++;
 
-        const dx = String(getVal(r, ['DIAGNOSTICO', 'CIE10', 'DX']) || 'SIN DX');
+        // Combina código CIE-10 + Nombre clínico
+        const dx = getDiagnosticoNombre(r);
         if (!mapDx[dx]) mapDx[dx] = { dx, b: 0, tot: 0 };
         mapDx[dx].b++; if (is13) mapDx[dx].tot++;
 
@@ -869,12 +1029,10 @@
       const diarioArr = Object.entries(mapDia).sort((a, b) => a[0].localeCompare(b[0])).map(([f, v]) => ({ f, v }));
       const numDias = diarioArr.length || 1;
 
-      // Referente esperado (desde Archivo 2 si se cargó, o promedio del periodo)
       const hist = filesStore.est[2];
       const esp13 = hist.length ? +(hist.length / 3).toFixed(1) : tot13;
       const espDiario = hist.length ? +(esp13 / 30).toFixed(1) : +(tot13 / numDias).toFixed(1);
 
-      // Cálculo de Tendencia del Último Día y de la Última Semana (últimos 7 días con egreso)
       const ultimoDiaObj = diarioArr.length ? diarioArr[diarioArr.length - 1] : { f: '—', v: 0 };
       const ultimos7 = diarioArr.slice(-7);
       const suma7 = ultimos7.reduce((acc, item) => acc + item.v, 0);
@@ -913,7 +1071,7 @@
       let totE = 0, totH = 0;
 
       rows.forEach(r => {
-        const c = String(getVal(r, ['CIUDAD', 'MUNICIPIO']) || 'Sin Ciudad');
+        const c = getCiudadNombre(r);
         const p = String(getVal(r, ['PRESTADOR', 'IPS_PHD', 'IPS']) || 'Prestador PHD');
         const s = String(getVal(r, ['SITUACION', 'ESTADO', 'SIT'])).toUpperCase();
         const isH = s.startsWith('H') || s.includes('ACTIV');
@@ -1158,7 +1316,7 @@
 
       document.getElementById('tb-ciu').innerHTML = d.ciudades.length ? d.ciudades.map(x => `<tr><td><strong>${x.c}</strong></td><td class="text-right">${x.tot}</td><td class="text-right">${x.pb}%</td><td class="text-right">${x.pr}%</td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center; padding:14px; color:#94a3b8;">Sin datos</td></tr>`;
       document.getElementById('tb-ips-top').innerHTML = d.ipsTop.length ? d.ipsTop.map(x => `<tr><td><strong>${x.i}</strong></td><td class="text-right">${x.tot}</td><td class="text-right">${x.pb}%</td><td class="text-right">${x.pr}%</td></tr>`).join('') : `<tr><td colspan="4" style="text-align:center; padding:14px; color:#94a3b8;">Sin datos</td></tr>`;
-      document.getElementById('tb-cie').innerHTML = d.cie10.length ? d.cie10.map(x => `<tr><td>${x.dx}</td><td class="text-right"><strong>${x.tot}</strong></td><td class="text-right">${x.pct}%</td></tr>`).join('') : `<tr><td colspan="3" style="text-align:center; padding:14px; color:#94a3b8;">Sin datos</td></tr>`;
+      document.getElementById('tb-cie').innerHTML = d.cie10.length ? d.cie10.map(x => `<tr><td><strong>${x.dx}</strong></td><td class="text-right"><strong>${x.tot}</strong></td><td class="text-right">${x.pct}%</td></tr>`).join('') : `<tr><td colspan="3" style="text-align:center; padding:14px; color:#94a3b8;">Sin datos</td></tr>`;
     }
 
     function renderPhd() {
