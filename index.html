@@ -167,14 +167,22 @@
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .grid-2-1 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
     .chart-box { position: relative; height: 240px; width: 100%; margin: 10px 0; }
 
     .dark-box {
       background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
       color: #ffffff; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
     }
-    .dark-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .dark-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
+
+    .trend-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .trend-subcard {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 10px;
+    }
 
     .proto-card {
       background: #ffffff; border: 1px solid #e2e8f0; border-top-width: 4px;
@@ -188,7 +196,7 @@
     }
 
     @media (max-width: 1150px) {
-      .op-top-grid, .grid-2, .grid-3, .grid-4, .grid-5, .grid-2-1, .filter-grid-4 { grid-template-columns: 1fr; }
+      .op-top-grid, .grid-2, .grid-3, .grid-4, .grid-5, .grid-2-1, .filter-grid-4, .trend-split { grid-template-columns: 1fr; }
       .dual-upload-grid { grid-template-columns: 1fr; }
       .kpi-grid-5 { grid-template-columns: repeat(2, 1fr); }
     }
@@ -298,10 +306,10 @@
           <select id="f-serv" onchange="renderOperativo()"><option value="">Todos los servicios (0)</option></select>
         </div>
         <div class="field">
-          <label>🧹 Depuración Estancia Corta</label>
+          <label>🧹 Depuración Estancia Corta (Exclusión Egresos)</label>
           <select id="f-dep" onchange="renderOperativo()">
             <option value="TODAS">Mostrar todos los registros</option>
-            <option value="DEPURADA">Base Filtrada (Sin prog., muerte, rem., alta vol., RN)</option>
+            <option value="DEPURADA">Base Filtrada (Sin muerte, RN, cesáreas, parto, salida vol., prog.)</option>
           </select>
         </div>
         <div class="field">
@@ -351,21 +359,21 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
           <div>
             <h2 style="font-size:15px; font-weight:800;">A. Comportamiento Hospitalización General — Estancias de 1, 2 y 3 Días</h2>
-            <p style="font-size:12px; color:#64748b;">Filtros automáticos: Pacientes no programados, excluyendo fallecidos, remitidos, alta voluntaria y recién nacidos.</p>
+            <p style="font-size:12px; color:#64748b;">Exclusión automática por tipo de egreso/origen: <strong>muerte, recién nacidos, cesáreas, parto, salida voluntaria, remitidos y programados</strong>.</p>
           </div>
           <span id="lbl-reg-a" style="background:#dbeafe; color:#1e40af; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700;">Regional: Todas</span>
         </div>
         <div class="dual-upload-grid">
           <div id="dz-est-1" class="drop-zone" data-mod="est" data-slot="1" onclick="document.getElementById('file-est-1').click()">
             <input type="file" id="file-est-1" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelInput(event, 'est', 1)" />
-            <div class="dz-title">📂 Archivo 1 (Tablero A): Base Egresos / Censo del Mes</div>
-            <div class="dz-sub">Haz clic o arrastra aquí · Calcula estancias 1, 2 y 3 días, eventos, ciudades, IPS y CIE-10</div>
+            <div class="dz-title">📂 Archivo 1 (Tablero A): Base Hospitalizaciones / Egresos 1, 2 y 3 Días</div>
+            <div class="dz-sub">Haz clic o arrastra aquí · Depura exclusiones y calcula tendencia del día y última semana</div>
             <span id="st-est-1" class="dz-badge">Sin archivo cargado</span>
           </div>
           <div id="dz-est-2" class="drop-zone" data-mod="est" data-slot="2" onclick="document.getElementById('file-est-2').click()">
             <input type="file" id="file-est-2" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleExcelInput(event, 'est', 2)" />
             <div class="dz-title">📂 Archivo 2 (Tablero A): Histórico Últimos 3 Meses (Metas)</div>
-            <div class="dz-sub">Opcional: Calcula el promedio esperado trimestral por tipo de evento</div>
+            <div class="dz-sub">Opcional: Calcula el esperado diario, semanal y trimestral por tipo de evento</div>
             <span id="st-est-2" class="dz-badge">Sin archivo cargado (Opcional)</span>
           </div>
         </div>
@@ -373,7 +381,7 @@
 
       <div class="grid-2-1">
         <div class="card">
-          <h3 style="font-size:12px; font-weight:800; color:#475569; margin-bottom:10px; text-transform:uppercase;">1. Proporción de Estancias 1, 2 y 3 Días sobre Total Regional vs. Base Filtrada</h3>
+          <h3 style="font-size:12px; font-weight:800; color:#475569; margin-bottom:10px; text-transform:uppercase;">1. Proporción de Estancias 1, 2 y 3 Días (Base Depurada sin Exclusiones)</h3>
           <table>
             <thead class="thead-slate">
               <tr><th>Concepto / Clasificación</th><th class="text-right">Volumen (N)</th><th class="text-right">% Total Regional</th><th class="text-right">% Base Filtrada</th></tr>
@@ -384,11 +392,12 @@
 
         <div class="dark-box">
           <div>
-            <span style="background:rgba(59,130,246,0.3); color:#bfdbfe; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700;">TENDENCIA VS. ESPERADO (3M)</span>
-            <h3 style="font-size:15px; font-weight:700; margin-top:8px;">Actual / Al Corte vs. Promedio Últimos 3 Meses</h3>
-            <div id="box-est-esp" style="margin-top:12px;"></div>
+            <span style="background:rgba(59,130,246,0.3); color:#bfdbfe; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700;">ACTUAL VS. ESPERADO (DÍA · SEMANA · MES)</span>
+            <h3 style="font-size:15px; font-weight:700; margin-top:8px;">Tendencia del Día, Última Semana y Corte Mensual</h3>
+            <div id="box-est-esp" style="margin-top:10px;"></div>
+            <div id="box-est-dia-sem" class="trend-split"></div>
           </div>
-          <p style="font-size:11px; color:#cbd5e1; margin-top:12px;">Sube tus archivos Excel arriba para calcular automáticamente los indicadores de la regional.</p>
+          <p style="font-size:11px; color:#cbd5e1; margin-top:12px;">Cálculo automático sobre fechas de egreso/corte del archivo depurado.</p>
         </div>
       </div>
 
@@ -403,11 +412,11 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:12px; font-weight:800; color:#334155;">GRÁFICO 2: APERTURA DIARIA POR FECHA DE EGRESO (MES REPORTE)</h3>
+          <h3 style="font-size:12px; font-weight:800; color:#334155;">GRÁFICO 2: APERTURA DIARIA POR FECHA DE EGRESO (DÍA Y ÚLTIMA SEMANA)</h3>
           <div class="chart-box"><canvas id="ch-est-dia"></canvas></div>
           <div style="max-height:175px; overflow-y:auto;">
             <table>
-              <thead class="thead-slate"><tr><th>Fecha Egreso</th><th class="text-right">Egresos 1–3d</th><th class="text-right">Meta Diaria</th><th class="text-right">Diferencia</th></tr></thead>
+              <thead class="thead-slate"><tr><th>Fecha Egreso</th><th class="text-right">Egresos 1–3d</th><th class="text-right">Esperado Día</th><th class="text-right">Diferencia</th></tr></thead>
               <tbody id="tb-ch2"></tbody>
             </table>
           </div>
@@ -650,7 +659,7 @@
         </div>
         <button class="btn btn-blue" onclick="copiarCorreo()">📋 Copiar Texto del Correo</button>
       </div>
-      <textarea id="email-txt" class="email-box" rows="11"></textarea>
+      <textarea id="email-txt" class="email-box" rows="12"></textarea>
     </section>
 
   </main>
@@ -663,8 +672,11 @@
 
     let opRows = [];
     let estData = {
-      totalEventos: 0, baseFiltrada: 0, d1: 0, d2: 0, d3: 0, total13: 0,
+      totalEventos: 0, baseFiltrada: 0, excluidos: 0,
+      d1: 0, d2: 0, d3: 0, total13: 0,
       esp13: 0, espBasePct: 0, espTotalPct: 0, promDiario: 0,
+      ultimoDiaFecha: '—', ultimoDiaAct: 0, ultimoDiaEsp: 0,
+      ultimaSemRango: '—', ultimaSemAct: 0, ultimaSemEsp: 0,
       mensual: [], diario: [], eventos: [], ciudades: [], ipsTop: [], cie10: []
     };
     let phdCiudades = [];
@@ -705,7 +717,6 @@
       if (file) processFileObject(file, mod, slot);
     }
 
-    // Lector CSV nativo de respaldo en caso de bloqueo de red
     function parseCSVFallback(text) {
       const lines = text.split(/\r?\n/).filter(l => l.trim());
       if (!lines.length) return [];
@@ -724,13 +735,13 @@
       reader.onload = function(ev) {
         let rows = [];
         if (typeof XLSX !== 'undefined') {
-          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: true });
           rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
         } else if (file.name.toLowerCase().endsWith('.csv')) {
           const text = new TextDecoder('utf-8').decode(new Uint8Array(ev.target.result));
           rows = parseCSVFallback(text);
         } else {
-          alert('Tu red corporativa bloqueó el lector de .xlsx externo. Guarda el archivo en Excel como "CSV (delimitado por comas)" y súbelo aquí.');
+          alert('Tu red bloqueó el lector de .xlsx externo. Guarda el archivo en Excel como "CSV (delimitado por comas)" y súbelo aquí.');
           return;
         }
 
@@ -755,6 +766,37 @@
       return '';
     }
 
+    function formatDateCell(val) {
+      if (!val) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return val.toISOString().slice(0, 10);
+      }
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return d.toISOString().slice(0, 10);
+      }
+      return String(val).trim().slice(0, 10);
+    }
+
+    // Regla estricta de exclusión solicitada:
+    // Excluir por tipo de egreso/origen/evento: muerte, recién nacidos, cesáreas, parto, salida voluntaria, remitidos y programados
+    function esExcluidoEstanciaCorta(r) {
+      const origen = String(getVal(r, ['ORIGEN', 'TIPO_INGRESO', 'INGRESO_TIPO'])).toUpperCase();
+      const egreso = String(getVal(r, ['TIPO_EGRESO', 'EGRESO', 'DESTINO', 'ESTADO_SALIDA', 'MOTIVO'])).toUpperCase();
+      const serv = String(getVal(r, ['SERVICIO', 'EVENTO', 'TIPO_EVENTO', 'UNIDAD'])).toUpperCase();
+      const dx = String(getVal(r, ['DIAGNOSTICO', 'CIE10', 'DX'])).toUpperCase();
+      const todo = `${origen} ${egreso} ${serv} ${dx}`;
+
+      if (/PROGRAMAD/.test(todo)) return true;
+      if (/MUERT|FALLEC|OBITO|ÓBITO/.test(todo)) return true;
+      if (/RECIEN NACIDO|RECIÉN NACIDO|\bRN\b|NEONAT/.test(`${origen} ${egreso} ${serv}`)) return true;
+      if (/CESAREA|CESÁREA/.test(`${egreso} ${serv}`)) return true;
+      if (/\bPARTO\b|\bPARTOS\b/.test(`${egreso} ${serv}`)) return true;
+      if (/VOLUNTAR|FUGA/.test(todo)) return true;
+      if (/REMIT/.test(egreso)) return true;
+      return false;
+    }
+
     function procOp() {
       const all = [...filesStore.op[1], ...filesStore.op[2]];
       opRows = all.map((r, i) => {
@@ -762,7 +804,7 @@
         return {
           sit: (s.startsWith('E') || s.includes('EGRES')) ? 'E' : 'H',
           dias: parseInt(getVal(r, ['DIAS', 'ESTANCIA', 'ESPERA']), 10) || 0,
-          fecha: String(getVal(r, ['FECHA', 'INGRESO', 'EGRESO']) || '—').slice(0, 10),
+          fecha: formatDateCell(getVal(r, ['FECHA', 'INGRESO', 'EGRESO'])) || '—',
           reg: String(getVal(r, ['REGIONAL', 'SECCIONAL']) || 'Bucaramanga'),
           ips: String(getVal(r, ['INSTITUCION', 'IPS', 'PRESTADOR', 'CLINICA']) || 'IPS SIN NOMBRE'),
           cups: String(getVal(r, ['CUPS', 'CODIGO']) || '—'),
@@ -770,7 +812,8 @@
           pac: String(getVal(r, ['NOMBRE', 'PACIENTE', 'USUARIO']) || `PACIENTE ${i + 1}`),
           doc: String(getVal(r, ['DOCUMENTO', 'DOC', 'CEDULA', 'IDENTIFICACION']) || '—'),
           dx: String(getVal(r, ['DIAGNOSTICO', 'CIE10', 'DX']) || '—'),
-          est: String(getVal(r, ['ORIGEN', 'ESTADO', 'MOTIVO']) || 'No Programado')
+          est: String(getVal(r, ['TIPO_EGRESO', 'ORIGEN', 'ESTADO', 'MOTIVO']) || 'No Programado'),
+          excluido: esExcluidoEstanciaCorta(r)
         };
       });
       fillSelects();
@@ -780,19 +823,15 @@
     function procEst() {
       const rows = filesStore.est[1];
       if (!rows.length) return;
-      const filt = rows.filter(r => {
-        if (currentRegional !== 'Todas') {
-          const rg = String(getVal(r, ['REGIONAL', 'SECCIONAL']) || '').toLowerCase();
-          if (rg && !rg.includes(currentRegional.toLowerCase())) return false;
-        }
-        const o = String(getVal(r, ['ORIGEN', 'TIPO_INGRESO'])).toUpperCase();
-        const eg = String(getVal(r, ['EGRESO', 'DESTINO', 'MOTIVO'])).toUpperCase();
-        const sv = String(getVal(r, ['SERVICIO', 'EVENTO'])).toUpperCase();
-        if (o.includes('PROGRAMAD')) return false;
-        if (eg.includes('MUERT') || eg.includes('FALLEC') || eg.includes('REMIT') || eg.includes('VOLUNTAR')) return false;
-        if (sv.includes('RECIEN NACIDO') || sv === 'RN') return false;
-        return true;
+
+      const rowsRegional = rows.filter(r => {
+        if (currentRegional === 'Todas') return true;
+        const rg = String(getVal(r, ['REGIONAL', 'SECCIONAL']) || '').toLowerCase();
+        return !rg || rg.includes(currentRegional.toLowerCase());
       });
+
+      const filt = rowsRegional.filter(r => !esExcluidoEstanciaCorta(r));
+      const excluidos = rowsRegional.length - filt.length;
 
       let d1 = 0, d2 = 0, d3 = 0;
       const mapEv = {}, mapCiu = {}, mapIps = {}, mapDx = {}, mapDia = {};
@@ -821,25 +860,44 @@
         mapDx[dx].b++; if (is13) mapDx[dx].tot++;
 
         if (is13) {
-          const f = String(getVal(r, ['FECHA_EGRESO', 'EGRESO_FECHA', 'FECHA']) || 'Sin Fecha').slice(0, 10);
+          const f = formatDateCell(getVal(r, ['FECHA_EGRESO', 'EGRESO_FECHA', 'FECHA'])) || 'Sin Fecha';
           mapDia[f] = (mapDia[f] || 0) + 1;
         }
       });
 
       const tot13 = d1 + d2 + d3;
+      const diarioArr = Object.entries(mapDia).sort((a, b) => a[0].localeCompare(b[0])).map(([f, v]) => ({ f, v }));
+      const numDias = diarioArr.length || 1;
+
+      // Referente esperado (desde Archivo 2 si se cargó, o promedio del periodo)
       const hist = filesStore.est[2];
       const esp13 = hist.length ? +(hist.length / 3).toFixed(1) : tot13;
+      const espDiario = hist.length ? +(esp13 / 30).toFixed(1) : +(tot13 / numDias).toFixed(1);
+
+      // Cálculo de Tendencia del Último Día y de la Última Semana (últimos 7 días con egreso)
+      const ultimoDiaObj = diarioArr.length ? diarioArr[diarioArr.length - 1] : { f: '—', v: 0 };
+      const ultimos7 = diarioArr.slice(-7);
+      const suma7 = ultimos7.reduce((acc, item) => acc + item.v, 0);
+      const esp7 = +(espDiario * (ultimos7.length || 7)).toFixed(1);
+      const rango7 = ultimos7.length ? `${ultimos7[0].f} al ${ultimos7[ultimos7.length - 1].f}` : '—';
 
       estData = {
-        totalEventos: rows.length,
+        totalEventos: rowsRegional.length,
         baseFiltrada: filt.length,
+        excluidos,
         d1, d2, d3, total13: tot13,
         esp13,
         espBasePct: filt.length ? +((esp13 / filt.length) * 100).toFixed(2) : 0,
-        espTotalPct: rows.length ? +((esp13 / rows.length) * 100).toFixed(2) : 0,
-        promDiario: Object.keys(mapDia).length ? +(tot13 / Object.keys(mapDia).length).toFixed(1) : 0,
-        mensual: [{ mes: 'Corte Cargado', total: rows.length, base: filt.length, e13: tot13 }],
-        diario: Object.entries(mapDia).sort().map(([f, v]) => ({ f, v })),
+        espTotalPct: rowsRegional.length ? +((esp13 / rowsRegional.length) * 100).toFixed(2) : 0,
+        promDiario: espDiario,
+        ultimoDiaFecha: ultimoDiaObj.f,
+        ultimoDiaAct: ultimoDiaObj.v,
+        ultimoDiaEsp: espDiario,
+        ultimaSemRango: rango7,
+        ultimaSemAct: suma7,
+        ultimaSemEsp: esp7,
+        mensual: [{ mes: 'Corte Cargado', total: rowsRegional.length, base: filt.length, e13: tot13 }],
+        diario: diarioArr,
         eventos: Object.values(mapEv).map(x => ({ ...x, pct: x.b ? +((x.tot / x.b) * 100).toFixed(2) : 0 })).sort((a, b) => b.tot - a.tot),
         ciudades: Object.values(mapCiu).map(x => ({ c: x.c, tot: x.tot, pb: x.b ? +((x.tot / x.b) * 100).toFixed(2) : 0, pr: tot13 ? +((x.tot / tot13) * 100).toFixed(2) : 0 })).sort((a, b) => b.tot - a.tot),
         ipsTop: Object.values(mapIps).map(x => ({ i: x.i, tot: x.tot, pb: x.b ? +((x.tot / x.b) * 100).toFixed(2) : 0, pr: tot13 ? +((x.tot / tot13) * 100).toFixed(2) : 0 })).sort((a, b) => b.tot - a.tot).slice(0, 10),
@@ -960,7 +1018,7 @@
     function limpiarTodo() {
       filesStore.op = {1:[],2:[]}; filesStore.est = {1:[],2:[]}; filesStore.phd = {1:[],2:[]}; filesStore.per = {1:[],2:[]};
       opRows = []; phdCiudades = []; phdPrestadores = [];
-      estData = { totalEventos: 0, baseFiltrada: 0, d1: 0, d2: 0, d3: 0, total13: 0, esp13: 0, espBasePct: 0, espTotalPct: 0, promDiario: 0, mensual: [], diario: [], eventos: [], ciudades: [], ipsTop: [], cie10: [] };
+      estData = { totalEventos: 0, baseFiltrada: 0, excluidos: 0, d1: 0, d2: 0, d3: 0, total13: 0, esp13: 0, espBasePct: 0, espTotalPct: 0, promDiario: 0, ultimoDiaFecha: '—', ultimoDiaAct: 0, ultimoDiaEsp: 0, ultimaSemRango: '—', ultimaSemAct: 0, ultimaSemEsp: 0, mensual: [], diario: [], eventos: [], ciudades: [], ipsTop: [], cie10: [] };
       document.querySelectorAll('.drop-zone').forEach(d => d.classList.remove('loaded'));
       document.getElementById('st-op-1').textContent = 'Sin archivo cargado';
       document.getElementById('st-op-2').textContent = 'Sin archivo cargado (Opcional)';
@@ -991,7 +1049,7 @@
         if (currentSituacion !== 'TODOS' && r.sit !== currentSituacion) return false;
         if (fi && r.ips !== fi) return false;
         if (fs && r.serv !== fs) return false;
-        if (fd === 'DEPURADA' && /PROGRAMAD|MUERT|REMIT|VOLUNTAR|RECIEN/.test((r.est + ' ' + r.serv).toUpperCase())) return false;
+        if (fd === 'DEPURADA' && r.excluido) return false;
         if (fq && !`${r.pac} ${r.doc} ${r.cups} ${r.dx} ${r.ips}`.toLowerCase().includes(fq)) return false;
         return true;
       });
@@ -1027,27 +1085,49 @@
       const pt = d.totalEventos ? ((d.total13 / d.totalEventos) * 100).toFixed(2) : '0,00';
 
       document.getElementById('tb-est-res').innerHTML = `
-        <tr><td><strong>Total eventos Regional Hospitalización (${currentRegional})</strong></td><td class="text-right"><strong>${d.totalEventos.toLocaleString('es-CO')}</strong></td><td class="text-right">${d.totalEventos ? '100,00%' : '0,00%'}</td><td class="text-right">—</td></tr>
-        <tr style="background:#f8fafc;"><td><strong>Base filtrada (No prog.; sin muerte, remisión, alta vol. ni RN)</strong></td><td class="text-right"><strong>${d.baseFiltrada.toLocaleString('es-CO')}</strong></td><td class="text-right">${d.totalEventos ? ((d.baseFiltrada/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">${d.baseFiltrada ? '100,00%' : '0,00%'}</td></tr>
+        <tr><td><strong>Total eventos brutos Regional (${currentRegional})</strong></td><td class="text-right"><strong>${d.totalEventos.toLocaleString('es-CO')}</strong></td><td class="text-right">${d.totalEventos ? '100,00%' : '0,00%'}</td><td class="text-right">—</td></tr>
+        <tr><td style="padding-left:20px; color:#b91c1c;">(-) Exclusiones (Muerte, RN, Cesáreas, Parto, Salida Vol., Rem., Prog.)</td><td class="text-right" style="color:#b91c1c;">-${d.excluidos.toLocaleString('es-CO')}</td><td class="text-right">${d.totalEventos ? ((d.excluidos/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">—</td></tr>
+        <tr style="background:#f8fafc;"><td><strong>Base filtrada depurada</strong></td><td class="text-right"><strong>${d.baseFiltrada.toLocaleString('es-CO')}</strong></td><td class="text-right">${d.totalEventos ? ((d.baseFiltrada/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">${d.baseFiltrada ? '100,00%' : '0,00%'}</td></tr>
         <tr><td style="padding-left:24px;">Estancias de 1 día</td><td class="text-right">${d.d1}</td><td class="text-right">${d.totalEventos ? ((d.d1/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">${d.baseFiltrada ? ((d.d1/d.baseFiltrada)*100).toFixed(2)+'%' : '0,00%'}</td></tr>
         <tr><td style="padding-left:24px;">Estancias de 2 días</td><td class="text-right">${d.d2}</td><td class="text-right">${d.totalEventos ? ((d.d2/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">${d.baseFiltrada ? ((d.d2/d.baseFiltrada)*100).toFixed(2)+'%' : '0,00%'}</td></tr>
         <tr><td style="padding-left:24px;">Estancias de 3 días</td><td class="text-right">${d.d3}</td><td class="text-right">${d.totalEventos ? ((d.d3/d.totalEventos)*100).toFixed(2)+'%' : '0,00%'}</td><td class="text-right">${d.baseFiltrada ? ((d.d3/d.baseFiltrada)*100).toFixed(2)+'%' : '0,00%'}</td></tr>
         <tr style="background:#eff6ff; color:#1e3a8a;"><td><strong>Total Estancias 1, 2 y 3 días</strong></td><td class="text-right"><strong>${d.total13.toLocaleString('es-CO')}</strong></td><td class="text-right"><strong>${pt}%</strong></td><td class="text-right"><strong>${pb}%</strong></td></tr>
       `;
 
+      const difDia = +(d.ultimoDiaAct - d.ultimoDiaEsp).toFixed(1);
+      const difSem = +(d.ultimaSemAct - d.ultimaSemEsp).toFixed(1);
+
       document.getElementById('box-est-esp').innerHTML = `
-        <div class="dark-row"><span>Esperado (Prom. 3M):</span><strong>${d.esp13} (${d.espBasePct}% base)</strong></div>
-        <div class="dark-row"><span>Actual / Al Corte:</span><strong>${d.total13} (${pb}% base)</strong></div>
-        <div class="dark-row" style="color:#fcd34d;"><span>Variación Absoluta:</span><strong>${(d.total13 - d.esp13).toFixed(1)} eventos</strong></div>
+        <div class="dark-row"><span>Esperado Mensual (3M):</span><strong>${d.esp13} (${d.espBasePct}% base)</strong></div>
+        <div class="dark-row"><span>Actual Acumulado:</span><strong>${d.total13} (${pb}% base)</strong></div>
+        <div class="dark-row" style="color:#fcd34d;"><span>Variación Mensual:</span><strong>${(d.total13 - d.esp13) > 0 ? '+' : ''}${(d.total13 - d.esp13).toFixed(1)} eventos</strong></div>
+      `;
+
+      document.getElementById('box-est-dia-sem').innerHTML = `
+        <div class="trend-subcard">
+          <div style="font-size:10.5px; font-weight:800; color:#93c5fd; text-transform:uppercase;">📅 Tendencia del Día (${d.ultimoDiaFecha})</div>
+          <div style="font-size:16px; font-weight:800; margin-top:4px;">${d.ultimoDiaAct} <span style="font-size:11px; font-weight:400; color:#cbd5e1;">vs ${d.ultimoDiaEsp} esp.</span></div>
+          <div style="font-size:11px; font-weight:700; margin-top:3px; color:${difDia > 0 ? '#fca5a5' : '#6ee7b7'};">
+            ${difDia > 0 ? `▲ +${difDia} sobre esperado` : `▼ ${difDia} bajo esperado`}
+          </div>
+        </div>
+        <div class="trend-subcard">
+          <div style="font-size:10.5px; font-weight:800; color:#fcd34d; text-transform:uppercase;">📆 Última Semana (${d.ultimaSemRango})</div>
+          <div style="font-size:16px; font-weight:800; margin-top:4px;">${d.ultimaSemAct} <span style="font-size:11px; font-weight:400; color:#cbd5e1;">vs ${d.ultimaSemEsp} esp.</span></div>
+          <div style="font-size:11px; font-weight:700; margin-top:3px; color:${difSem > 0 ? '#fca5a5' : '#6ee7b7'};">
+            ${difSem > 0 ? `▲ +${difSem} sobre esperado` : `▼ ${difSem} bajo esperado`}
+          </div>
+        </div>
       `;
 
       document.getElementById('tb-ch1').innerHTML = d.mensual.length ? d.mensual.map(m => `
         <tr><td>${m.mes}</td><td class="text-right">${m.total}</td><td class="text-right">${m.base}</td><td class="text-right"><strong>${m.e13}</strong></td><td class="text-right">${m.base ? ((m.e13/m.base)*100).toFixed(2) : 0}%</td></tr>
       `).join('') : `<tr><td colspan="5" style="text-align:center; padding:12px; color:#94a3b8;">Sin datos cargados</td></tr>`;
 
-      document.getElementById('tb-ch2').innerHTML = d.diario.length ? d.diario.map(x => `
-        <tr><td>${x.f}</td><td class="text-right"><strong>${x.v}</strong></td><td class="text-right">${d.promDiario}</td><td class="text-right">${(x.v - d.promDiario).toFixed(1)}</td></tr>
-      `).join('') : `<tr><td colspan="4" style="text-align:center; padding:12px; color:#94a3b8;">Sin datos cargados</td></tr>`;
+      document.getElementById('tb-ch2').innerHTML = d.diario.length ? d.diario.map(x => {
+        const dif = +(x.v - d.promDiario).toFixed(1);
+        return `<tr><td>${x.f}</td><td class="text-right"><strong>${x.v}</strong></td><td class="text-right">${d.promDiario}</td><td class="text-right" style="font-weight:700; color:${dif > 0 ? '#dc2626' : '#059669'}">${dif > 0 ? '+' : ''}${dif}</td></tr>`;
+      }).join('') : `<tr><td colspan="4" style="text-align:center; padding:12px; color:#94a3b8;">Sin datos cargados</td></tr>`;
 
       if (typeof Chart !== 'undefined') {
         if (chMes) chMes.destroy();
@@ -1059,7 +1139,13 @@
         if (chDia) chDia.destroy();
         chDia = new Chart(document.getElementById('ch-est-dia'), {
           type: 'line',
-          data: { labels: d.diario.map(x => x.f), datasets: [{ label: 'Egresos 1–3d por Día', data: d.diario.map(x => x.v), borderColor: '#059669' }] },
+          data: {
+            labels: d.diario.map(x => x.f),
+            datasets: [
+              { label: 'Actual Egresos 1–3d', data: d.diario.map(x => x.v), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', fill: true, tension: 0.25 },
+              { label: `Esperado Diario (${d.promDiario})`, data: d.diario.map(() => d.promDiario), borderColor: '#dc2626', borderDash: [5, 5] }
+            ]
+          },
           options: { responsive: true, maintainAspectRatio: false }
         });
       }
@@ -1120,8 +1206,10 @@ Equipo Auditoría Reg. ${currentRegional}
 Con el objetivo de dar continuidad al comportamiento hospitalario en la población Punta Pirámide, a continuación relaciono:
 
 A. Hospitalización 1, 2 y 3 días (${currentRegional})
-Egresos excluyendo pacientes programados, muerte, remisión, alta voluntaria y recién nacidos (Cesáreas y Partos): se obtienen ${d.total13.toLocaleString('es-CO')} estancias de 1, 2 y 3 días, equivalentes al ${pt}% del total de eventos hospitalarios (${d.totalEventos.toLocaleString('es-CO')}) y al ${pb}% sobre la base filtrada (${d.baseFiltrada.toLocaleString('es-CO')}).
+Egresos excluyendo por tipo de egreso/origen: muerte, recién nacidos, cesáreas, parto, salida voluntaria, remitidos y programados (${d.excluidos.toLocaleString('es-CO')} excluidos): se obtienen ${d.total13.toLocaleString('es-CO')} estancias de 1, 2 y 3 días, equivalentes al ${pt}% del total de eventos hospitalarios (${d.totalEventos.toLocaleString('es-CO')}) y al ${pb}% sobre la base filtrada (${d.baseFiltrada.toLocaleString('es-CO')}).
 - Desglose: 1 día: ${d.d1} | 2 días: ${d.d2} | 3 días: ${d.d3}.
+- Tendencia del Día (${d.ultimoDiaFecha}): ${d.ultimoDiaAct} eventos actuales vs. ${d.ultimoDiaEsp} esperados.
+- Tendencia Última Semana (${d.ultimaSemRango}): ${d.ultimaSemAct} eventos actuales vs. ${d.ultimaSemEsp} esperados.
 
 B. PHD (Programa Hospitalario Domiciliario)
 - Eventos PHD consolidados cargados: ${filesStore.phd[1].length} registros.
