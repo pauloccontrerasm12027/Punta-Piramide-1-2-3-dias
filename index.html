@@ -1,1 +1,1325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analizador de Casos en Gestión — Punta Pirámide Regional</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background-color: #f1f5f9; color: #1e293b; }
+    .nav-bar { background: linear-gradient(90deg, #0b132b 0%, #16213e 100%); }
+    .card-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,0.05); }
+    .drop-zone { border: 2px dashed #93c5fd; background-color: #f8fafc; border-radius: 10px; transition: all 0.2s; cursor: pointer; }
+    .drop-zone:hover, .drop-zone.dragover { border-color: #2563eb; background-color: #eff6ff; }
+    .drop-zone.loaded { border-color: #16a34a; background-color: #f0fdf4; }
+    .table-header-green { background-color: #065f46; color: #ffffff; }
+    .table-header-blue { background-color: #1e3a8a; color: #ffffff; }
+    .table-header-slate { background-color: #0f172a; color: #ffffff; }
+    .tab-pill { transition: all 0.15s ease; }
+    .tab-pill.active { background-color: #1d4ed8; color: #ffffff; box-shadow: 0 2px 6px rgba(29,78,216,0.3); }
+    .tab-pill:not(.active) { background-color: #e2e8f0; color: #334155; }
+    .tab-pill:not(.active):hover { background-color: #cbd5e1; }
+    .sit-pill.active { background-color: #0f172a; color: #ffffff; }
+    .sit-pill:not(.active) { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .badge-meta-ok { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge-meta-out { background-color: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .badge-h { background-color: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .badge-e { background-color: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen pb-14">
 
+  <!-- BARRA SUPERIOR -->
+  <header class="nav-bar text-white px-4 lg:px-6 py-3 sticky top-0 z-50 shadow-md">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow">PP</div>
+        <div>
+          <h1 class="text-base lg:text-lg font-bold leading-tight">Analizador de Casos en Gestión — Control Hospitalario Punta Pirámide</h1>
+          <p class="text-xs text-slate-300">Comportamiento 1–3 Días · Programa PHD · Pertinencias CUPS &amp; Estancias Inactivas (2 Archivos/Tablero)</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+        <span class="px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> 100% Local · Cero Exposición
+        </span>
+        <button onclick="scrollToSection('sec-correo')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+          ✉ Correo Cada 8 Días
+        </button>
+        <button id="btnOcultarNombres" onclick="togglePrivacy()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 transition">
+          👁 Ocultar Nombres
+        </button>
+        <button onclick="exportarExcelCompleto()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow transition">
+          📥 Exportar Excel (4 Hojas)
+        </button>
+        <button onclick="limpiarTodo()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900 border border-slate-600 transition">
+          🗑 Limpiar Todo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-4 lg:px-6 pt-5 space-y-5">
+
+    <!-- NAVEGACIÓN DE PESTAÑAS DE MÓDULOS -->
+    <div class="card-box p-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="switchMainTab('tab-operativo')" id="btn-tab-operativo" class="tab-pill active px-3.5 py-2 rounded-lg text-xs font-bold">
+          0. Censo Operativo (H / E)
+        </button>
+        <button onclick="switchMainTab('tab-estancias')" id="btn-tab-estancias" class="tab-pill px-3.5 py-2 rounded-lg text-xs font-bold">
+          A. Hospitalización 1, 2 y 3 Días
+        </button>
+        <button onclick="switchMainTab('tab-phd')" id="btn-tab-phd" class="tab-pill px-3.5 py-2 rounded-lg text-xs font-bold">
+          B. Programa PHD (Egresos &amp; Metas)
+        </button>
+        <button onclick="switchMainTab('tab-pertinencia')" id="btn-tab-pertinencia" class="tab-pill px-3.5 py-2 rounded-lg text-xs font-bold">
+          C. Pertinencias (5 Protocolos) &amp; Inactivas
+        </button>
+      </div>
+
+      <!-- SELECTOR DE REGIONALES (6 REGIONALES) -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-bold text-slate-600 mr-1">📍 Regional:</span>
+        <button onclick="setRegional('Todas')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Todas">Todas</button>
+        <button onclick="setRegional('Bucaramanga')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white" data-reg="Bucaramanga">Bucaramanga</button>
+        <button onclick="setRegional('Bogotá')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Bogotá">Bogotá</button>
+        <button onclick="setRegional('Barranquilla')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Barranquilla">Barranquilla</button>
+        <button onclick="setRegional('Centro Oriente')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Centro Oriente">Centro Oriente</button>
+        <button onclick="setRegional('Medellín')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Medellín">Medellín</button>
+        <button onclick="setRegional('Cali')" class="reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700" data-reg="Cali">Cali</button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO 0: TABLERO OPERATIVO (CENSO H / E + CARGA 2 ARCHIVOS EXCEL)    -->
+    <!-- ===================================================================== -->
+    <section id="tab-operativo" class="space-y-5">
+      <div class="card-box p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded bg-blue-100 text-blue-800 text-xs font-bold">CENSO OPERATIVO</span>
+            <span class="text-xs text-slate-500">Carga 1 o 2 archivos Excel para cruzar Censo Activo (H) y Egresos (E)</span>
+          </div>
+
+          <!-- PESTAÑA SITUACIÓN H (HOSPITALIZADO) / E (EGRESO) -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-lg">
+            <span class="text-xs font-bold text-slate-600 px-2">Situación:</span>
+            <button onclick="setSituacion('TODOS')" id="sit-TODOS" class="sit-pill active px-3 py-1 rounded-md text-xs font-bold">Todos (H + E)</button>
+            <button onclick="setSituacion('H')" id="sit-H" class="sit-pill px-3 py-1 rounded-md text-xs font-bold">H · Hospitalizados</button>
+            <button onclick="setSituacion('E')" id="sit-E" class="sit-pill px-3 py-1 rounded-md text-xs font-bold">E · Egresos</button>
+          </div>
+        </div>
+
+        <!-- ZONA DUAL DE CARGA EXCEL + TARJETAS KPI -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+          <div class="xl:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Archivo 1 -->
+            <div id="dz-op-1" class="drop-zone p-3.5" onclick="document.getElementById('file-op-1').click()">
+              <input type="file" id="file-op-1" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'op', 1)" />
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-slate-800">📂 Archivo 1: Censo Hospitalario (H)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Detecta: SITUACION (H/E), REGIONAL, IPS, CUPS, CIE-10, DÍAS</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">Excel 1</span>
+              </div>
+              <div id="status-op-1" class="mt-2 inline-block px-2.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-medium">Sin archivo cargado</div>
+            </div>
+
+            <!-- Archivo 2 -->
+            <div id="dz-op-2" class="drop-zone p-3.5" onclick="document.getElementById('file-op-2').click()">
+              <input type="file" id="file-op-2" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'op', 2)" />
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-xs font-bold text-slate-800">📂 Archivo 2: Base de Egresos (E)</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Opcional: Complementa o cruza egresos del periodo</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold">Excel 2</span>
+              </div>
+              <div id="status-op-2" class="mt-2 inline-block px-2.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px] font-medium">Sin archivo cargado (Opcional)</div>
+            </div>
+          </div>
+
+          <!-- 5 TARJETAS KPI -->
+          <div class="xl:col-span-5 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+              <div class="text-[10px] font-bold text-slate-500 uppercase">Instituciones</div>
+              <div id="kpi-ips" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+            </div>
+            <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-center">
+              <div class="text-[10px] font-bold text-amber-800 uppercase">Casos Gestión</div>
+              <div id="kpi-total" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+            </div>
+            <div class="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-center">
+              <div class="text-[10px] font-bold text-emerald-800 uppercase">Críticos (≥5d)</div>
+              <div id="kpi-criticos" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+            </div>
+            <div class="rounded-xl border border-orange-300 bg-orange-50 p-3 text-center">
+              <div class="text-[10px] font-bold text-orange-800 uppercase">Alerta (3–4d)</div>
+              <div id="kpi-alerta" class="text-2xl font-extrabold text-orange-600 mt-1">0</div>
+            </div>
+            <div class="rounded-xl border border-blue-300 bg-blue-50 p-3 text-center col-span-2 sm:col-span-1">
+              <div class="text-[10px] font-bold text-blue-800 uppercase">Prom. Estancia</div>
+              <div id="kpi-prom" class="text-2xl font-extrabold text-blue-700 mt-1">0d</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTROS SECUNDARIOS -->
+      <div class="card-box p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">🏥 Filtrar por Institución (IPS)</label>
+          <select id="filter-ips" onchange="renderOperativo()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+            <option value="">Todas las instituciones</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">🩺 Filtrar por Tipo de Evento / Servicio</label>
+          <select id="filter-servicio" onchange="renderOperativo()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+            <option value="">Todos los servicios / eventos</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">🧹 Depuración Estancia Corta</label>
+          <select id="filter-depuracion" onchange="renderOperativo()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+            <option value="TODAS">Mostrar todos los registros</option>
+            <option value="DEPURADA">Base Filtrada (Sin prog., muerte, rem., alta vol., RN)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">🔍 Buscar Paciente, Documento, CUPS o CIE-10</label>
+          <input type="text" id="filter-search" oninput="renderOperativo()" placeholder="Escribe nombre, cédula, CIE-10, CUPS..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+      </div>
+
+      <!-- CUADRO 1: ≥ 3 DÍAS -->
+      <div class="card-box overflow-hidden">
+        <div class="table-header-green px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xs tracking-wide uppercase">Cuadro 1: Casos Hospitalarios con Mayor Estancia / Espera (≥ 3 Días)</span>
+            <span id="badge-c1" class="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">0 casos</span>
+          </div>
+          <span class="text-[11px] font-semibold text-emerald-100">GESTIÓN PRIORITARIA · ORDENADO POR MAYOR TIEMPO</span>
+        </div>
+        <div class="overflow-x-auto max-h-[380px]">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-emerald-50 text-emerald-900 font-bold border-b border-emerald-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">SIT.</th>
+                <th class="px-3 py-2.5">DÍAS</th>
+                <th class="px-3 py-2.5">FECHA</th>
+                <th class="px-3 py-2.5">REGIONAL</th>
+                <th class="px-3 py-2.5">INSTITUCIÓN (IPS)</th>
+                <th class="px-3 py-2.5">CUPS</th>
+                <th class="px-3 py-2.5">SERVICIO / EVENTO</th>
+                <th class="px-3 py-2.5">PACIENTE</th>
+                <th class="px-3 py-2.5">DOCUMENTO</th>
+                <th class="px-3 py-2.5">CIE-10 / DX</th>
+                <th class="px-3 py-2.5">ORIGEN / ESTADO</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cuadro1" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CUADRO 2: 0 A 2 DÍAS -->
+      <div class="card-box overflow-hidden">
+        <div class="table-header-blue px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xs tracking-wide uppercase">Cuadro 2: Estancias Cortas Recientes (0 a 2 Días)</span>
+            <span id="badge-c2" class="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">0 casos</span>
+          </div>
+          <span class="text-[11px] font-semibold text-blue-100">MONITOREO ALERTA TEMPRANA · DETALLE COMPLETO</span>
+        </div>
+        <div class="overflow-x-auto max-h-[380px]">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-blue-50 text-blue-900 font-bold border-b border-blue-200 sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5">SIT.</th>
+                <th class="px-3 py-2.5">DÍAS</th>
+                <th class="px-3 py-2.5">FECHA</th>
+                <th class="px-3 py-2.5">REGIONAL</th>
+                <th class="px-3 py-2.5">INSTITUCIÓN (IPS)</th>
+                <th class="px-3 py-2.5">CUPS</th>
+                <th class="px-3 py-2.5">SERVICIO / EVENTO</th>
+                <th class="px-3 py-2.5">PACIENTE</th>
+                <th class="px-3 py-2.5">DOCUMENTO</th>
+                <th class="px-3 py-2.5">CIE-10 / DX</th>
+                <th class="px-3 py-2.5">ORIGEN / ESTADO</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cuadro2" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO A: COMPORTAMIENTO HOSPITALIZACIÓN GENERAL 1, 2 Y 3 DÍAS        -->
+    <!-- ===================================================================== -->
+    <section id="tab-estancias" class="hidden space-y-5">
+      <!-- CARGADOR DUAL MÓDULO A -->
+      <div class="card-box p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800">A. Comportamiento Hospitalización General — Estancias de 1, 2 y 3 Días</h2>
+            <p class="text-xs text-slate-500">Regla automática: No programados, excluyendo fallecidos, remitidos, alta voluntaria y recién nacidos.</p>
+          </div>
+          <span id="est-reg-label" class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">Regional: Bucaramanga</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div id="dz-est-1" class="drop-zone p-3" onclick="document.getElementById('file-est-1').click()">
+            <input type="file" id="file-est-1" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'est', 1)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 1 (Tablero A): Base Egresos / Censo del Mes</p>
+            <p class="text-[11px] text-slate-500">Recalcula estancias 1, 2 y 3 días, eventos, ciudades, IPS y CIE-10</p>
+            <span id="status-est-1" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Usando corte Noviembre 2026 (o sube Excel)</span>
+          </div>
+          <div id="dz-est-2" class="drop-zone p-3" onclick="document.getElementById('file-est-2').click()">
+            <input type="file" id="file-est-2" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'est', 2)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 2 (Tablero A): Histórico Últimos 3 Meses (Metas)</p>
+            <p class="text-[11px] text-slate-500">Opcional: Recalcula el promedio esperado trimestral por tipo de evento</p>
+            <span id="status-est-2" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Usando referente Ago–Oct 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI RESUMEN ESTANCIAS 1-3 DÍAS + ACTUAL VS ESPERADO -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card-box p-4 lg:col-span-2">
+          <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">1. Proporción de Estancias 1, 2 y 3 Días sobre Total Regional vs. Base Filtrada</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border border-slate-200">
+              <thead class="bg-slate-800 text-white">
+                <tr>
+                  <th class="px-3 py-2">Concepto / Clasificación</th>
+                  <th class="px-3 py-2 text-right">Volumen (N)</th>
+                  <th class="px-3 py-2 text-right">% Total Regional</th>
+                  <th class="px-3 py-2 text-right">% Base Filtrada</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-est-resumen" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box p-4 bg-gradient-to-br from-slate-900 to-blue-950 text-white flex flex-col justify-between">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-blue-500/30 text-blue-200 text-[10px] font-bold uppercase">Tendencia vs. Esperado (3M)</span>
+            <h3 class="text-sm font-bold mt-2">Actual / Al Corte vs. Promedio Últimos 3 Meses</h3>
+            <div id="est-vs-esperado-box" class="mt-3 space-y-2 text-xs"></div>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-3 border-t border-white/10 pt-2">Objetivo de contención: mantener tasa de estancia corta ≤ referente trimestral.</p>
+        </div>
+      </div>
+
+      <!-- 2 GRÁFICOS + SUS TABLAS DE DATOS -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- Gráfico 1 + Tabla -->
+        <div class="card-box p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-700">Gráfico 1: Comportamiento Últimos 3 Meses + Mes de Reporte</h3>
+          <div class="h-60"><canvas id="chartEstMensual"></canvas></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border border-slate-200">
+              <thead class="bg-slate-100 font-bold text-slate-700">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-left">Mes</th>
+                  <th class="px-2.5 py-1.5 text-right">Total Regional</th>
+                  <th class="px-2.5 py-1.5 text-right">Base Filtrada</th>
+                  <th class="px-2.5 py-1.5 text-right">Estancias 1–3d</th>
+                  <th class="px-2.5 py-1.5 text-right">% Base</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-chart1" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Gráfico 2 + Tabla -->
+        <div class="card-box p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-700">Gráfico 2: Apertura Diaria por Fecha de Egreso (Mes Reporte)</h3>
+          <div class="h-60"><canvas id="chartEstDiario"></canvas></div>
+          <div class="overflow-x-auto max-h-44">
+            <table class="w-full text-xs border border-slate-200">
+              <thead class="bg-slate-100 font-bold text-slate-700 sticky top-0">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-left">Fecha Egreso</th>
+                  <th class="px-2.5 py-1.5 text-right">Egresos 1–3d</th>
+                  <th class="px-2.5 py-1.5 text-right">Meta Diaria Ref.</th>
+                  <th class="px-2.5 py-1.5 text-right">Diferencia</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-chart2" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESGLOSE POR TIPO DE EVENTO: EN META VS FUERA DE META -->
+      <div class="card-box overflow-hidden">
+        <div class="table-header-slate px-4 py-2.5 flex justify-between items-center">
+          <span class="text-xs font-bold uppercase">3. Desglose por Tipo de Evento: En Meta vs. Fuera de Meta</span>
+          <span class="text-[11px] text-slate-300">Comparativo % Mes Reporte vs. Meta Ref. 3 Meses</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-700 font-bold border-b">
+              <tr>
+                <th class="px-3 py-2">Tipo de Evento</th>
+                <th class="px-3 py-2 text-right">Base Filtrada</th>
+                <th class="px-3 py-2 text-right">1 Día</th>
+                <th class="px-3 py-2 text-right">2–3 Días</th>
+                <th class="px-3 py-2 text-right">Total 1–3d</th>
+                <th class="px-3 py-2 text-right">% Actual</th>
+                <th class="px-3 py-2 text-right">Meta Ref. 3M</th>
+                <th class="px-3 py-2 text-right">Dif. (pp)</th>
+                <th class="px-3 py-2 text-center">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-eventos-meta" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ANÁLISIS POR CIUDAD, IPS Y DIAGNÓSTICO -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="card-box overflow-hidden">
+          <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold">4A. Por Ciudad de Hospitalización</div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 font-bold">
+                <tr><th class="px-2.5 py-2 text-left">Ciudad</th><th class="px-2.5 py-2 text-right">1–3d</th><th class="px-2.5 py-2 text-right">% Base</th><th class="px-2.5 py-2 text-right">% Reg.</th></tr>
+              </thead>
+              <tbody id="tbody-ciudades" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box overflow-hidden">
+          <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold">4B. Top 10 IPS Prestadoras</div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 font-bold">
+                <tr><th class="px-2.5 py-2 text-left">IPS</th><th class="px-2.5 py-2 text-right">1–3d</th><th class="px-2.5 py-2 text-right">% Base</th><th class="px-2.5 py-2 text-right">% Reg.</th></tr>
+              </thead>
+              <tbody id="tbody-ips-top" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box overflow-hidden">
+          <div class="bg-slate-800 text-white px-3 py-2 text-xs font-bold">4C. Top 10 Diagnósticos CIE-10</div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 font-bold">
+                <tr><th class="px-2.5 py-2 text-left">CIE-10 · Diagnóstico</th><th class="px-2.5 py-2 text-right">1–3d</th><th class="px-2.5 py-2 text-right">% Dx</th></tr>
+              </thead>
+              <tbody id="tbody-cie10" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO B: PROGRAMA PHD (EGRESOS VS PHD, TENDENCIA Y METAS)            -->
+    <!-- ===================================================================== -->
+    <section id="tab-phd" class="hidden space-y-5">
+      <!-- CARGADOR DUAL MÓDULO B -->
+      <div class="card-box p-4">
+        <h2 class="text-sm font-bold text-slate-800 mb-1">B. Programa Hospitalario Domiciliario (PHD) — Egresos, Tendencia y Metas</h2>
+        <p class="text-xs text-slate-500 mb-3">Comparativo total de egresos hospitalarios vs. egresos directos a PHD, demanda susceptible perdida y cumplimiento de meta consolidada.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div id="dz-phd-1" class="drop-zone p-3" onclick="document.getElementById('file-phd-1').click()">
+            <input type="file" id="file-phd-1" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'phd', 1)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 1 (Tablero B): Censo / Consolidado PHD por Ciudad y Prestador</p>
+            <p class="text-[11px] text-slate-500">Actualiza ejecución vs. meta mensual/diaria, activos (H) y egresos PHD (E)</p>
+            <span id="status-phd-1" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Usando corte Noviembre 2026</span>
+          </div>
+          <div id="dz-phd-2" class="drop-zone p-3" onclick="document.getElementById('file-phd-2').click()">
+            <input type="file" id="file-phd-2" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'phd', 2)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 2 (Tablero B): Base de Egresos Susceptibles PHD</p>
+            <p class="text-[11px] text-slate-500">Calcula efectividad sobre susceptibles y demanda perdida con alta convencional</p>
+            <span id="status-phd-2" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Usando corte Noviembre 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI PHD -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-box p-4 border-l-4 border-blue-600">
+          <div class="text-xs font-bold text-slate-500">EGRESOS HOSP. VS. EGRESOS PHD</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">66 / 3.527 <span class="text-sm text-rose-600">(1,87%)</span></div>
+          <p class="text-[11px] text-slate-500 mt-1">Promedio nacional: 3,69% (menor proporción del país)</p>
+        </div>
+        <div class="card-box p-4 border-l-4 border-amber-500">
+          <div class="text-xs font-bold text-slate-500">SUSCEPTIBLES PERDIDOS</div>
+          <div class="text-2xl font-extrabold text-amber-600 mt-1">482 / 584</div>
+          <p class="text-[11px] text-slate-500 mt-1">Solo 11,30% (66) externados a PHD; 482 alta convencional</p>
+        </div>
+        <div class="card-box p-4 border-l-4 border-indigo-600">
+          <div class="text-xs font-bold text-slate-500">INGRESOS CENSO PHD VS. META</div>
+          <div class="text-2xl font-extrabold text-indigo-700 mt-1">258 / 613 <span class="text-sm">(42,09%)</span></div>
+          <p class="text-[11px] text-slate-500 mt-1">Egresos PHD (E): 198 · Activos (H): 60 · Meta día: 20,43</p>
+        </div>
+        <div class="card-box p-4 border-l-4 border-emerald-600">
+          <div class="text-xs font-bold text-slate-500">TENDENCIA CUATRIMESTRAL</div>
+          <div class="text-2xl font-extrabold text-emerald-700 mt-1">+14,7% <span class="text-sm">(Ago→Nov)</span></div>
+          <p class="text-[11px] text-slate-500 mt-1">Ago: 225 · Sep: 287 · Oct: 243 · Nov: 258 (+6,2% vs Oct)</p>
+        </div>
+      </div>
+
+      <!-- GRÁFICO TENDENCIA PHD VS META + TABLA CIUDADES -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="card-box p-4">
+          <h3 class="text-xs font-bold uppercase text-slate-700 mb-2">Tendencia Mensual PHD vs. Meta Consolidada Regional (613)</h3>
+          <div class="h-64"><canvas id="chartPhdTendencia"></canvas></div>
+        </div>
+        <div class="card-box overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-2.5 text-xs font-bold">Consolidado PHD por Ciudad (Meta vs. Ejecución E / H)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 font-bold">
+                <tr>
+                  <th class="px-3 py-2">Ciudad</th>
+                  <th class="px-3 py-2 text-right">Meta Mes</th>
+                  <th class="px-3 py-2 text-right">Eventos</th>
+                  <th class="px-3 py-2 text-right">% Cumpl.</th>
+                  <th class="px-3 py-2 text-right">Egresos (E)</th>
+                  <th class="px-3 py-2 text-right">Activos (H)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-phd-ciudad" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLA PRESTADORES PHD + COMPROMISOS REUNIÓN -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="card-box overflow-hidden xl:col-span-2">
+          <div class="bg-blue-900 text-white px-4 py-2.5 text-xs font-bold">Desempeño por Prestador PHD Extramural</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 font-bold">
+                <tr>
+                  <th class="px-3 py-2">Prestador PHD</th>
+                  <th class="px-3 py-2">Ciudad</th>
+                  <th class="px-3 py-2 text-right">Eventos / Meta</th>
+                  <th class="px-3 py-2 text-right">% Cumpl.</th>
+                  <th class="px-3 py-2 text-right">Est. Media</th>
+                  <th class="px-3 py-2">Hallazgos Auditoría</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-phd-prestador" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box p-4 bg-amber-50/60 border-amber-200 space-y-2.5 text-xs">
+          <h3 class="font-bold text-amber-950 uppercase">Compromisos Comité PHD &amp; Barreras Bolarquí</h3>
+          <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+            <li><strong>Retrospectivo 6 meses:</strong> Analizar ingresos/egresos Bucaramanga y Nacional para ajuste de metas.</li>
+            <li><strong>Dra. Kelly:</strong> Exponer mapa de georreferencia y situación de proveedor logístico.</li>
+            <li><strong>Jefe Daniela:</strong> Revisar 3 casos puntuales de inoportunidad en aceptación en Bucaramanga.</li>
+            <li><strong>4 Rechazos/Cancelaciones Bolarquí:</strong> 1 falta agenda valoración ingreso, 1 cancelación por Eco Doppler sin ruta rápida (terminó remitido), 1 absceso perianal quirúrgico, 1 cobertura extraurbana.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MÓDULO C: PERTINENCIAS (5 PROTOCOLOS) Y ESTANCIAS INACTIVAS           -->
+    <!-- ===================================================================== -->
+    <section id="tab-pertinencia" class="hidden space-y-5">
+      <!-- CARGADOR DUAL MÓDULO C (LOS 2 EXCEL DEL CORREO) -->
+      <div class="card-box p-4">
+        <h2 class="text-sm font-bold text-slate-800 mb-1">C. Validación de Pertinencia (Marcación CUPS) y Estancias Inactivas</h2>
+        <p class="text-xs text-slate-500 mb-3">Carga los 2 archivos Excel adjuntos al reporte semanal para validar marcaciones pendientes en tiempo real y días inactivos EPS vs. IPS.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div id="dz-per-1" class="drop-zone p-3" onclick="document.getElementById('file-per-1').click()">
+            <input type="file" id="file-per-1" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'per', 1)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 1 (Tablero C): Validación CUPS Susceptibles y Marcaciones</p>
+            <p class="text-[11px] text-slate-500">Audita códigos: 1999/2000, 1997/1998, Alto Costo Pertinente/No Pertinente, 165/166</p>
+            <span id="status-per-1" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Listo para cargar Excel de Marcaciones</span>
+          </div>
+          <div id="dz-per-2" class="drop-zone p-3" onclick="document.getElementById('file-per-2').click()">
+            <input type="file" id="file-per-2" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleDualUpload(event, 'per', 2)" />
+            <p class="text-xs font-bold text-slate-800">📂 Archivo 2 (Tablero C): Reporte de Estancias Inactivas</p>
+            <p class="text-[11px] text-slate-500">Resume eventos, días inactivos, PDE y atribución EPS vs. IPS</p>
+            <span id="status-per-2" class="mt-1.5 inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[11px]">Corte base: 13 eventos · 64 días · PDE 4,92</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOS 5 PROTOCOLOS NORMATIVOS DE MARCACIÓN -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+        <div class="card-box p-3.5 border-t-4 border-blue-600 flex flex-col justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-blue-700">1. Hospitalización Médica</span>
+            <h4 class="text-xs font-bold text-slate-900 mt-1">Adultos: IVU, Neumonía y Cefalea</h4>
+            <p class="text-[11px] text-slate-600 mt-1">Posterior a herramienta. No pertinentes deben reportarse a IPS para justificación y glosa de estancia.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[11px] font-bold">
+            <div class="text-emerald-700">1999 · HOSP. MÉDICA PERTINENTE</div>
+            <div class="text-rose-700">2000 · HOSP. MÉDICA NO PERTINENTE</div>
+          </div>
+        </div>
+
+        <div class="card-box p-3.5 border-t-4 border-purple-600 flex flex-col justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-purple-700">2. Cuidado Crítico (100%)</span>
+            <h4 class="text-xs font-bold text-slate-900 mt-1">UCI / UCIN Adulto, Ped. y Neonatal</h4>
+            <p class="text-[11px] text-slate-600 mt-1">100% ingresos tras checklist. Si es NO PERTINENTE, validar a nivel central con par especialista vía <strong>Audimed</strong>.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[11px] font-bold">
+            <div class="text-emerald-700">1997 · CRÍTICO PERTINENTE</div>
+            <div class="text-rose-700">1998 · CRÍTICO NO PERTINENTE</div>
+          </div>
+        </div>
+
+        <div class="card-box p-3.5 border-t-4 border-amber-600 flex flex-col justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-amber-700">3. Neurocirugía (100%)</span>
+            <h4 class="text-xs font-bold text-slate-900 mt-1">IPS No Priorizadas</h4>
+            <p class="text-[11px] text-slate-600 mt-1">Marcación obligatoria en el 100% de los casos de IPS no priorizadas posterior a checklist.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[11px] font-bold">
+            <div class="text-emerald-700">ALTO COSTO PERTINENTE</div>
+            <div class="text-rose-700">ALTO COSTO NO PERTINENTE</div>
+          </div>
+        </div>
+
+        <div class="card-box p-3.5 border-t-4 border-rose-600 flex flex-col justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-rose-700">4. Cirugía Cardiovascular</span>
+            <h4 class="text-xs font-bold text-slate-900 mt-1">100% Eventos Trazadores</h4>
+            <p class="text-[11px] text-slate-600 mt-1">Arteriografía coronaria, SCA o falla cardiaca de novo, angioplastias, revascularización y marcapasos convencionales.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[11px] font-bold">
+            <div class="text-emerald-700">ALTO COSTO PERTINENTE</div>
+            <div class="text-rose-700">ALTO COSTO NO PERTINENTE</div>
+          </div>
+        </div>
+
+        <div class="card-box p-3.5 border-t-4 border-emerald-600 flex flex-col justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-emerald-700">5. Obstetricia — Cesáreas</span>
+            <h4 class="text-xs font-bold text-slate-900 mt-1">100% de las Cesáreas</h4>
+            <p class="text-[11px] text-slate-600 mt-1">Tras herramienta; las NO PERTINENTES deben verificar validación con el <strong>Dr. Leonardo Bonilla</strong>.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-100 space-y-1 text-[11px] font-bold">
+            <div class="text-emerald-700">165 · CESÁREA PERTINENTE</div>
+            <div class="text-rose-700">166 · CESÁREA NO PERTINENTE</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATRIZ AUDITORÍA PERTINENCIAS + RESUMEN ESTANCIAS INACTIVAS -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="card-box overflow-hidden xl:col-span-2">
+          <div class="table-header-slate px-4 py-2.5 flex justify-between items-center">
+            <span class="text-xs font-bold uppercase">Matriz de Control de Marcaciones Pendientes / Auditadas (Archivo 1)</span>
+            <span id="badge-per-count" class="px-2 py-0.5 rounded bg-white/20 text-xs font-bold">5 reglas activas</span>
+          </div>
+          <div class="overflow-x-auto max-h-80">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 font-bold">
+                <tr>
+                  <th class="px-3 py-2">Línea / Protocolo</th>
+                  <th class="px-3 py-2">Criterio Obligatorio</th>
+                  <th class="px-3 py-2">Códigos Válidos</th>
+                  <th class="px-3 py-2">Segunda Validación / Acción</th>
+                  <th class="px-3 py-2 text-right">Casos / Pend.</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pertinencia" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-box p-4 space-y-3">
+          <h3 class="text-xs font-bold uppercase text-slate-700">Resumen Estancias Inactivas (Archivo 2)</h3>
+          <div id="box-inactivas" class="space-y-2 text-xs">
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex justify-between">
+              <span class="font-semibold">Total Eventos / Días / PDE:</span>
+              <span class="font-bold text-slate-900">13 eventos · 64 días · 4,92 d/ev</span>
+            </div>
+            <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 flex justify-between">
+              <span class="font-semibold text-rose-900">Tendencia 3M (Sep → Oct → Nov):</span>
+              <span class="font-bold text-rose-700">0d → 28d (2) → 36d (11) [+28,6%]</span>
+            </div>
+            <div class="p-3 rounded-lg bg-blue-50 border border-blue-200">
+              <div class="font-bold text-blue-900">Responsable EPS: 82,8% (53 días)</div>
+              <p class="text-[11px] text-blue-800 mt-0.5">Principal motivo: Remisión (36 días).</p>
+            </div>
+            <div class="p-3 rounded-lg bg-amber-50 border border-amber-200">
+              <div class="font-bold text-amber-900">Responsable IPS: 17,2% (11 días)</div>
+              <p class="text-[11px] text-amber-800 mt-0.5">Principal motivo: Paso a sala de cirugías (10 días).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- GENERADOR AUTOMÁTICO DEL CORREO SEMANAL (CADA 8 DÍAS)                 -->
+    <!-- ===================================================================== -->
+    <section id="sec-correo" class="card-box p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">✉ Redactor Automático del Correo de Seguimiento (Cada 8 Días)</h3>
+          <p class="text-xs text-slate-500">Se actualiza con la regional seleccionada y los archivos Excel cargados en cada tablero.</p>
+        </div>
+        <button onclick="copiarCorreo()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+          📋 Copiar Texto del Correo
+        </button>
+      </div>
+      <textarea id="email-output" rows="11" class="w-full rounded-lg border border-slate-300 p-3 text-xs font-mono bg-slate-50 text-slate-800 focus:outline-none focus:border-blue-500"></textarea>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y DATOS BASE DE NOVIEMBRE 2026 (REGIONAL BUCARAMANGA)
+    // =========================================================================
+    let currentRegional = 'Bucaramanga';
+    let currentSituacion = 'TODOS';
+    let hideNames = false;
+
+    const uploadedFiles = {
+      op: { 1: [], 2: [] },
+      est: { 1: [], 2: [] },
+      phd: { 1: [], 2: [] },
+      per: { 1: [], 2: [] }
+    };
+
+    const datosRegionales = {
+      'Bucaramanga': {
+        totalEventos: 3527, baseFiltrada: 2720, d1: 217, d2: 510, d3: 486, total13: 1213,
+        esp13: 999.7, espBasePct: 43.21, espTotalPct: 38.51, promDiario: 40.4,
+        mensual: [
+          { mes: 'Agosto 2026', total: 2580, base: 2290, e13: 985 },
+          { mes: 'Septiembre 2026', total: 2610, base: 2320, e13: 1002 },
+          { mes: 'Octubre 2026', total: 2600, base: 2331, e13: 1012 },
+          { mes: 'Noviembre 2026 (Actual)', total: 3527, base: 2720, e13: 1213 }
+        ],
+        diario: [
+          { fecha: '01/11', val: 38 }, { fecha: '03/11', val: 42 }, { fecha: '05/11', val: 45 },
+          { fecha: '07/11', val: 41 }, { fecha: '09/11', val: 54 }, { fecha: '11/11', val: 39 },
+          { fecha: '14/11', val: 54 }, { fecha: '16/11', val: 43 }, { fecha: '18/11', val: 44 },
+          { fecha: '20/11', val: 54 }, { fecha: '23/11', val: 41 }, { fecha: '25/11', val: 37 },
+          { fecha: '27/11', val: 35 }, { fecha: '29/11', val: 18 }, { fecha: '30/11', val: 12 }
+        ],
+        eventos: [
+          { nombre: 'HOSPITALIZACION MEDICA', base: 1296, d1: 80, d23: 527, tot: 607, pct: 46.84, meta: 43.10 },
+          { nombre: 'HOSPITALIZACION QUIRURGICA', base: 554, d1: 70, d23: 168, tot: 238, pct: 42.96, meta: 44.72 },
+          { nombre: 'CESAREAS', base: 191, d1: 0, d23: 163, tot: 163, pct: 85.34, meta: 83.04 },
+          { nombre: 'PARTOS', base: 144, d1: 55, d23: 85, tot: 140, pct: 97.22, meta: 96.31 },
+          { nombre: 'CATASTROFICA', base: 174, d1: 5, d23: 26, tot: 31, pct: 17.82, meta: 23.14 },
+          { nombre: 'UCI INTERMEDIA ADULTO', base: 141, d1: 3, d23: 15, tot: 18, pct: 12.77, meta: 21.09 },
+          { nombre: 'HOSPITALIZACION PSIQUIATRICA', base: 98, d1: 0, d23: 6, tot: 6, pct: 6.12, meta: 9.04 },
+          { nombre: 'UCI INTERMEDIA PEDIATRICA', base: 24, d1: 1, d23: 3, tot: 4, pct: 16.67, meta: 24.47 },
+          { nombre: 'UCI INTERMEDIA NEONATAL', base: 13, d1: 1, d23: 2, tot: 3, pct: 23.08, meta: 33.23 },
+          { nombre: 'UCI ADULTO', base: 64, d1: 1, d23: 1, tot: 2, pct: 3.12, meta: 9.56 },
+          { nombre: 'UCI PEDIATRICA', base: 15, d1: 1, d23: 0, tot: 1, pct: 6.67, meta: 17.98 },
+          { nombre: 'UCI NEONATAL', base: 6, d1: 0, d23: 0, tot: 0, pct: 0.00, meta: 9.82 }
+        ],
+        ciudades: [
+          { ciudad: 'BUCARAMANGA', tot: 446, pctBase: 46.70, pctReg: 36.77 },
+          { ciudad: 'CÚCUTA', tot: 221, pctBase: 31.21, pctReg: 18.22 },
+          { ciudad: 'OCAÑA', tot: 97, pctBase: 50.52, pctReg: 8.00 },
+          { ciudad: 'AGUACHICA', tot: 83, pctBase: 58.04, pctReg: 6.84 },
+          { ciudad: 'BARRANCABERMEJA', tot: 78, pctBase: 51.32, pctReg: 6.43 },
+          { ciudad: 'MÁLAGA', tot: 64, pctBase: 55.65, pctReg: 5.28 },
+          { ciudad: 'ARAUCA', tot: 59, pctBase: 53.15, pctReg: 4.86 },
+          { ciudad: 'SAN GIL', tot: 50, pctBase: 68.49, pctReg: 4.12 },
+          { ciudad: 'SARAVENA', tot: 43, pctBase: 63.24, pctReg: 3.54 },
+          { ciudad: 'SOCORRO', tot: 28, pctBase: 63.64, pctReg: 2.31 },
+          { ciudad: 'PAMPLONA', tot: 23, pctBase: 67.65, pctReg: 1.90 }
+        ],
+        ipsTop: [
+          { ips: 'CLÍNICA MATERNO INF. SAN LUIS S.A.', tot: 190, pctBase: 64.63, pctReg: 15.66 },
+          { ips: 'LOS COMUNEROS HOSP. UNIV.', tot: 162, pctBase: 41.65, pctReg: 13.36 },
+          { ips: 'MEDICAL DUARTE ZF S.A.S.', tot: 88, pctBase: 34.92, pctReg: 7.25 },
+          { ips: 'CLÍNICA DE URGENCIAS BUCARAMANGA', tot: 87, pctBase: 42.65, pctReg: 7.17 },
+          { ips: 'E.S.E. HOSP. EMIRO QUINTERO CAÑIZARES', tot: 67, pctBase: 47.18, pctReg: 5.52 },
+          { ips: 'UNIDAD CLÍNICA LA MAGDALENA', tot: 65, pctBase: 52.00, pctReg: 5.36 },
+          { ips: 'E.S.E. HOSP. REGIONAL GARCÍA ROVIRA', tot: 64, pctBase: 55.65, pctReg: 5.28 },
+          { ips: 'CLÍNICA SANTA ANA S.A.', tot: 60, pctBase: 29.13, pctReg: 4.95 },
+          { ips: 'E.S.E. HOSP. SAN VICENTE DE ARAUCA', tot: 54, pctBase: 58.06, pctReg: 4.45 },
+          { ips: 'CLÍNICA SAN JOSÉ DE CÚCUTA', tot: 51, pctBase: 28.98, pctReg: 4.20 }
+        ],
+        cie10: [
+          { dx: 'A91X · Fiebre del dengue hemorrágico', tot: 120, pct: 63.49 },
+          { dx: 'K359 · Apendicitis aguda no especificada', tot: 58, pct: 77.33 },
+          { dx: 'N390 · Infección de vías urinarias', tot: 53, pct: 33.12 },
+          { dx: 'A09X · Diarrea y gastroenteritis infecciosa', tot: 22, pct: 59.46 },
+          { dx: 'O470 · Falso trabajo de parto <37 sem.', tot: 19, pct: 76.00 },
+          { dx: 'J22X · Infección aguda vías resp. inf.', tot: 19, pct: 67.86 },
+          { dx: 'N201 · Cálculo del uréter', tot: 15, pct: 65.22 },
+          { dx: 'G409 · Epilepsia, tipo no especificado', tot: 13, pct: 68.42 },
+          { dx: 'O610 · Fracaso inducción médica parto', tot: 12, pct: 66.67 },
+          { dx: 'K922 · Hemorragia gastrointestinal', tot: 12, pct: 35.29 }
+        ]
+      }
+    };
+
+    // Plantilla inicial operativa para demostrar filtros H / E antes de cargar Excel
+    let operativoRows = [
+      { sit: 'H', dias: 6, fecha: '2026-11-26', reg: 'Bucaramanga', ips: 'LOS COMUNEROS HOSP. UNIV.', cups: '890701', serv: 'HOSPITALIZACION MEDICA', pac: 'CARLOS ANDRÉS PÉREZ', doc: 'CC 91245780', dx: 'N390 - IVU Adulto', estado: 'No Programado · Pend. Remisión' },
+      { sit: 'H', dias: 5, fecha: '2026-11-27', reg: 'Bucaramanga', ips: 'CLÍNICA DE URGENCIAS BUCARAMANGA', cups: '372200', serv: 'CIRUGIA CARDIOVASCULAR', pac: 'MARÍA FERNANDA GÓMEZ', doc: 'CC 63512890', dx: 'I219 - SCA en estudio', estado: 'No Programado · Checklist Alto Costo' },
+      { sit: 'H', dias: 4, fecha: '2026-11-28', reg: 'Bucaramanga', ips: 'CLÍNICA MATERNO INF. SAN LUIS', cups: '740100', serv: 'CESAREAS', pac: 'LAURA CAMILA ROJAS', doc: 'CC 1098745123', dx: 'O829 - Cesárea sin espec.', estado: 'No Programado · Validar Dr. Bonilla' },
+      { sit: 'E', dias: 2, fecha: '2026-11-29', reg: 'Bucaramanga', ips: 'CLÍNICA SANTA ANA S.A.', cups: '890701', serv: 'HOSPITALIZACION MEDICA', pac: 'JORGE LUIS MARTÍNEZ', doc: 'CC 13489210', dx: 'A91X - Dengue Hemorrágico', estado: 'No Programado · Egreso Vivo' },
+      { sit: 'E', dias: 1, fecha: '2026-11-30', reg: 'Bucaramanga', ips: 'HOSP. EMIRO QUINTERO CAÑIZARES', cups: '470100', serv: 'HOSPITALIZACION QUIRURGICA', pac: 'ANA LUCÍA QUINTERO', doc: 'CC 37321987', dx: 'K359 - Apendicitis Aguda', estado: 'No Programado · Egreso Vivo' }
+    ];
+
+    const phdCiudades = [
+      { ciudad: 'Cúcuta', meta: 128, ev: 76, pct: 59.38, e: 63, h: 13 },
+      { ciudad: 'Bucaramanga', meta: 268, ev: 127, pct: 47.39, e: 96, h: 31 },
+      { ciudad: 'Ocaña', meta: 57, ev: 25, pct: 43.86, e: 14, h: 11 },
+      { ciudad: 'Barrancabermeja', meta: 44, ev: 10, pct: 22.73, e: 8, h: 2 },
+      { ciudad: 'Aguachica', meta: 51, ev: 10, pct: 19.61, e: 9, h: 1 },
+      { ciudad: 'Arauca', meta: 32, ev: 6, pct: 18.75, e: 4, h: 2 },
+      { ciudad: 'Pamplona', meta: 13, ev: 2, pct: 15.38, e: 2, h: 0 },
+      { ciudad: 'San Gil', meta: 20, ev: 2, pct: 10.00, e: 2, h: 0 },
+      { ciudad: 'TOTAL REGIONAL', meta: 613, ev: 258, pct: 42.09, e: 198, h: 60 }
+    ];
+
+    const phdPrestadores = [
+      { prest: 'IPS Clinical House SAS', ciudad: 'Cúcuta', ev: '76 / 128', pct: 59.38, est: '6,29 d', obs: 'Mayor volumen regional; 100% oportuno (<4 h).' },
+      { prest: 'Health & Life IPS Bucaramanga', ciudad: 'Bucaramanga', ev: '75 / 134', pct: 55.97, est: '5,41 d', obs: 'Días 01-02 sin reporte; fuerte en egresos hosp. (44).' },
+      { prest: 'Health & Life IPS Ocaña', ciudad: 'Ocaña', ev: '25 / 57', pct: 43.86, est: '6,79 d', obs: 'Días 01-02 sin reporte; 01-05 sin ingresos.' },
+      { prest: 'C.M. Colsanitas en Casa Bolarquí', ciudad: 'Bucaramanga', ev: '52 / 134', pct: 38.81, est: '5,72 d', obs: '3 reingresos hosp. (7,5%); 4 novedades rechazo/cancel.' },
+      { prest: 'Health & Life IPS Barrancabermeja', ciudad: 'Barrancabermeja', ev: '10 / 44', pct: 22.73, est: '4,38 d', obs: 'Baja captación urgencias (1 caso).' },
+      { prest: 'Health & Life IPS Aguachica', ciudad: 'Aguachica', ev: '10 / 51', pct: 19.61, est: '5,44 d', obs: '1 reingreso por IVU.' },
+      { prest: 'Unico SAS', ciudad: 'Arauca', ev: '6 / 32', pct: 18.75, est: '5,50 d', obs: '1 caso oportunidad 18h 39m (>4 h).' },
+      { prest: 'Health & Life IPS Pamplona', ciudad: 'Pamplona', ev: '2 / 13', pct: 15.38, est: '11,50 d', obs: 'Mayor estancia media regional.' },
+      { prest: 'Health & Life IPS San Gil', ciudad: 'San Gil', ev: '2 / 20', pct: 10.00, est: '5,00 d', obs: 'Peor cumplimiento regional; 0 captación urgencias.' }
+    ];
+
+    let chartEstMensual = null, chartEstDiario = null, chartPhdTendencia = null;
+
+    // =========================================================================
+    // LECTURA DE HASTA 2 ARCHIVOS EXCEL POR TABLERO (SHEETJS)
+    // =========================================================================
+    function handleDualUpload(event, modulo, slot) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        uploadedFiles[modulo][slot] = rows;
+        document.getElementById(`dz-${modulo}-${slot}`).classList.add('loaded');
+        const st = document.getElementById(`status-${modulo}-${slot}`);
+        st.textContent = `✔ ${file.name} (${rows.length} filas)`;
+        st.className = 'mt-1.5 inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[11px] font-bold';
+
+        if (modulo === 'op') procesarExcelOperativo();
+        if (modulo === 'est') procesarExcelEstancias();
+        if (modulo === 'phd') procesarExcelPhd();
+        if (modulo === 'per') procesarExcelPertinencia();
+        generarCorreo();
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function normalizeKey(obj, candidates) {
+      const keys = Object.keys(obj);
+      for (const c of candidates) {
+        const found = keys.find(k => k.toUpperCase().trim().includes(c));
+        if (found !== undefined) return obj[found];
+      }
+      return '';
+    }
+
+    function procesarExcelOperativo() {
+      const combined = [...uploadedFiles.op[1], ...uploadedFiles.op[2]];
+      if (!combined.length) return;
+      operativoRows = combined.map((r, idx) => {
+        const sitRaw = String(normalizeKey(r, ['SITUACION', 'SIT', 'ESTADO_HOSP', 'TIPO_REG'])).toUpperCase().trim();
+        const sit = sitRaw.startsWith('E') || sitRaw.includes('EGRES') ? 'E' : 'H';
+        const dias = parseInt(normalizeKey(r, ['DIAS', 'ESTANCIA', 'ESPERA']), 10) || 1;
+        return {
+          sit,
+          dias,
+          fecha: String(normalizeKey(r, ['FECHA', 'INGRESO', 'EGRESO']) || '2026-11-30').slice(0, 10),
+          reg: String(normalizeKey(r, ['REGIONAL', 'SECCIONAL']) || currentRegional),
+          ips: String(normalizeKey(r, ['INSTITUCION', 'IPS', 'PRESTADOR', 'CLINICA']) || 'IPS SIN NOMBRE'),
+          cups: String(normalizeKey(r, ['CUPS', 'CODIGO_CUPS']) || '—'),
+          serv: String(normalizeKey(r, ['SERVICIO', 'EVENTO', 'UNIDAD', 'ESPECIALIDAD']) || 'HOSPITALIZACION MEDICA'),
+          pac: String(normalizeKey(r, ['NOMBRE', 'PACIENTE', 'USUARIO']) || `PACIENTE ${idx + 1}`),
+          doc: String(normalizeKey(r, ['DOCUMENTO', 'DOC', 'CEDULA', 'IDENTIFICACION']) || '—'),
+          dx: String(normalizeKey(r, ['DIAGNOSTICO', 'CIE10', 'CIE_10', 'DX']) || '—'),
+          estado: String(normalizeKey(r, ['ORIGEN', 'ESTADO', 'MOTIVO', 'EGRESO_TIPO']) || 'No Programado')
+        };
+      });
+      populateFilterDropdowns();
+      renderOperativo();
+    }
+
+    function procesarExcelEstancias() {
+      const rows = uploadedFiles.est[1];
+      if (!rows.length) return;
+      // Aplica filtro estricto: No programados, excluye muerte, remisión, alta voluntaria y RN
+      const total = rows.length;
+      const filtrados = rows.filter(r => {
+        const origen = String(normalizeKey(r, ['ORIGEN', 'TIPO_INGRESO'])).toUpperCase();
+        const egreso = String(normalizeKey(r, ['EGRESO', 'DESTINO', 'ESTADO_SALIDA', 'MOTIVO'])).toUpperCase();
+        const serv = String(normalizeKey(r, ['SERVICIO', 'EVENTO', 'TIPO_EVENTO'])).toUpperCase();
+        if (origen.includes('PROGRAMAD')) return false;
+        if (egreso.includes('MUERT') || egreso.includes('FALLEC') || egreso.includes('REMIT') || egreso.includes('VOLUNTAR')) return false;
+        if (serv.includes('RECIEN NACIDO') || serv === 'RN') return false;
+        return true;
+      });
+      let d1 = 0, d2 = 0, d3 = 0;
+      filtrados.forEach(r => {
+        const d = parseInt(normalizeKey(r, ['DIAS', 'ESTANCIA']), 10) || 0;
+        if (d === 1) d1++;
+        if (d === 2) d2++;
+        if (d === 3) d3++;
+      });
+      const regObj = getRegionalData();
+      regObj.totalEventos = total;
+      regObj.baseFiltrada = filtrados.length;
+      regObj.d1 = d1; regObj.d2 = d2; regObj.d3 = d3;
+      regObj.total13 = d1 + d2 + d3;
+      regObj.mensual[regObj.mensual.length - 1] = {
+        mes: 'Corte Excel Cargado', total: total, base: filtrados.length, e13: d1 + d2 + d3
+      };
+      renderEstancias();
+    }
+
+    function procesarExcelPhd() {
+      // Actualiza tabla de ciudades si se sube consolidado PHD
+      const rows = uploadedFiles.phd[1];
+      if (!rows.length) return;
+      const mapCiudad = {};
+      rows.forEach(r => {
+        const c = String(normalizeKey(r, ['CIUDAD', 'MUNICIPIO', 'SEDE']) || 'Bucaramanga');
+        const sit = String(normalizeKey(r, ['SITUACION', 'ESTADO', 'SIT'])).toUpperCase();
+        if (!mapCiudad[c]) mapCiudad[c] = { ciudad: c, meta: 50, ev: 0, pct: 0, e: 0, h: 0 };
+        mapCiudad[c].ev++;
+        if (sit.startsWith('H') || sit.includes('ACTIV')) mapCiudad[c].h++; else mapCiudad[c].e++;
+      });
+      const list = Object.values(mapCiudad);
+      if (list.length) {
+        phdCiudades.length = 0;
+        list.forEach(item => {
+          item.pct = +((item.ev / item.meta) * 100).toFixed(2);
+          phdCiudades.push(item);
+        });
+        renderPhd();
+      }
+    }
+
+    function procesarExcelPertinencia() {
+      const rows1 = uploadedFiles.per[1];
+      const rows2 = uploadedFiles.per[2];
+      if (rows1.length) {
+        const pend = rows1.filter(r => !String(normalizeKey(r, ['MARCACION', 'CODIGO_PERTINENCIA', 'PERTINENCIA'])).trim()).length;
+        document.getElementById('badge-per-count').textContent = `${rows1.length} registros · ${pend} sin marcar`;
+      }
+      if (rows2.length) {
+        let diasTot = 0;
+        rows2.forEach(r => { diasTot += parseInt(normalizeKey(r, ['DIAS', 'INACTIVOS']), 10) || 1; });
+        const pde = (diasTot / rows2.length).toFixed(2);
+        document.getElementById('box-inactivas').innerHTML = `
+          <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex justify-between">
+            <span class="font-semibold text-emerald-900">Excel Cargado (Eventos / Días / PDE):</span>
+            <span class="font-bold text-emerald-800">${rows2.length} eventos · ${diasTot} días · ${pde} d/ev</span>
+          </div>
+          <p class="text-[11px] text-slate-600">Base actualizada en tiempo real desde el archivo Excel adjunto.</p>
+        `;
+      }
+      renderPertinencia();
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN Y FILTROS
+    // =========================================================================
+    function switchMainTab(tabId) {
+      ['tab-operativo', 'tab-estancias', 'tab-phd', 'tab-pertinencia'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById('btn-' + id).classList.remove('active');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      document.getElementById('btn-' + tabId).classList.add('active');
+      if (tabId === 'tab-estancias') renderEstancias();
+      if (tabId === 'tab-phd') renderPhd();
+      if (tabId === 'tab-pertinencia') renderPertinencia();
+    }
+
+    function setRegional(reg) {
+      currentRegional = reg;
+      document.querySelectorAll('.reg-btn').forEach(btn => {
+        if (btn.dataset.reg === reg) {
+          btn.className = 'reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-600 text-white';
+        } else {
+          btn.className = 'reg-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-200 text-slate-700';
+        }
+      });
+      document.getElementById('est-reg-label').textContent = `Regional: ${reg}`;
+      renderOperativo();
+      renderEstancias();
+      generarCorreo();
+    }
+
+    function setSituacion(sit) {
+      currentSituacion = sit;
+      ['TODOS', 'H', 'E'].forEach(s => {
+        const el = document.getElementById('sit-' + s);
+        if (s === sit) el.classList.add('active'); else el.classList.remove('active');
+      });
+      renderOperativo();
+    }
+
+    function togglePrivacy() {
+      hideNames = !hideNames;
+      const btn = document.getElementById('btnOcultarNombres');
+      btn.textContent = hideNames ? '🙈 Mostrar Nombres' : '👁 Ocultar Nombres';
+      btn.classList.toggle('bg-amber-700', hideNames);
+      renderOperativo();
+    }
+
+    function maskText(txt) {
+      if (!hideNames) return txt;
+      return txt.length > 3 ? txt.slice(0, 2) + '••••••' : '••••';
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function limpiarTodo() {
+      uploadedFiles.op = { 1: [], 2: [] };
+      uploadedFiles.est = { 1: [], 2: [] };
+      uploadedFiles.phd = { 1: [], 2: [] };
+      uploadedFiles.per = { 1: [], 2: [] };
+      document.querySelectorAll('.drop-zone').forEach(dz => dz.classList.remove('loaded'));
+      renderOperativo();
+      renderEstancias();
+    }
+
+    // =========================================================================
+    // RENDERIZADO TABLERO 0 (OPERATIVO H / E)
+    // =========================================================================
+    function populateFilterDropdowns() {
+      const ipsSet = [...new Set(operativoRows.map(r => r.ips))].sort();
+      const servSet = [...new Set(operativoRows.map(r => r.serv))].sort();
+      const selIps = document.getElementById('filter-ips');
+      const selServ = document.getElementById('filter-servicio');
+      selIps.innerHTML = `<option value="">Todas las instituciones (${ipsSet.length})</option>` + ipsSet.map(i => `<option value="${i}">${i}</option>`).join('');
+      selServ.innerHTML = `<option value="">Todos los servicios (${servSet.length})</option>` + servSet.map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+
+    function getFilteredOperativo() {
+      const ipsF = document.getElementById('filter-ips').value;
+      const servF = document.getElementById('filter-servicio').value;
+      const depF = document.getElementById('filter-depuracion').value;
+      const q = document.getElementById('filter-search').value.toLowerCase().trim();
+
+      return operativoRows.filter(r => {
+        if (currentRegional !== 'Todas' && r.reg.toLowerCase() !== currentRegional.toLowerCase()) return false;
+        if (currentSituacion !== 'TODOS' && r.sit !== currentSituacion) return false;
+        if (ipsF && r.ips !== ipsF) return false;
+        if (servF && r.serv !== servF) return false;
+        if (depF === 'DEPURADA') {
+          const st = r.estado.toUpperCase();
+          if (st.includes('PROGRAMAD') || st.includes('MUERT') || st.includes('REMIT') || st.includes('VOLUNTAR') || r.serv.toUpperCase().includes('RECIEN')) return false;
+        }
+        if (q && !`${r.pac} ${r.doc} ${r.cups} ${r.dx} ${r.ips}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderOperativo() {
+      const rows = getFilteredOperativo();
+      const c1 = rows.filter(r => r.dias >= 3).sort((a, b) => b.dias - a.dias);
+      const c2 = rows.filter(r => r.dias < 3).sort((a, b) => b.dias - a.dias);
+
+      const ipsUnique = new Set(rows.map(r => r.ips)).size;
+      const criticos = rows.filter(r => r.dias >= 5).length;
+      const alerta = rows.filter(r => r.dias >= 3 && r.dias <= 4).length;
+      const prom = rows.length ? (rows.reduce((acc, x) => acc + x.dias, 0) / rows.length).toFixed(1) : '0';
+
+      document.getElementById('kpi-ips').textContent = ipsUnique;
+      document.getElementById('kpi-total').textContent = rows.length;
+      document.getElementById('kpi-criticos').textContent = criticos;
+      document.getElementById('kpi-alerta').textContent = alerta;
+      document.getElementById('kpi-prom').textContent = `${prom}d`;
+
+      document.getElementById('badge-c1').textContent = `${c1.length} casos`;
+      document.getElementById('badge-c2').textContent = `${c2.length} casos`;
+
+      const rowHtml = (r) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold"><span class="px-2 py-0.5 rounded text-[10px] ${r.sit === 'H' ? 'badge-h' : 'badge-e'}">${r.sit}</span></td>
+          <td class="px-3 py-2 font-extrabold ${r.dias >= 5 ? 'text-rose-600' : r.dias >= 3 ? 'text-amber-600' : 'text-blue-700'}">${r.dias}d</td>
+          <td class="px-3 py-2 text-slate-600">${r.fecha}</td>
+          <td class="px-3 py-2 font-medium">${r.reg}</td>
+          <td class="px-3 py-2 font-semibold text-slate-800">${r.ips}</td>
+          <td class="px-3 py-2 font-mono text-slate-600">${r.cups}</td>
+          <td class="px-3 py-2">${r.serv}</td>
+          <td class="px-3 py-2 font-semibold">${maskText(r.pac)}</td>
+          <td class="px-3 py-2 font-mono">${maskText(r.doc)}</td>
+          <td class="px-3 py-2 text-slate-700">${r.dx}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${r.estado}</td>
+        </tr>`;
+
+      document.getElementById('tbody-cuadro1').innerHTML = c1.length ? c1.map(rowHtml).join('') : `<tr><td colspan="11" class="text-center py-6 text-slate-400">Sin casos ≥ 3 días para los filtros actuales.</td></tr>`;
+      document.getElementById('tbody-cuadro2').innerHTML = c2.length ? c2.map(rowHtml).join('') : `<tr><td colspan="11" class="text-center py-6 text-slate-400">Sin casos de 0 a 2 días para los filtros actuales.</td></tr>`;
+    }
+
+    // =========================================================================
+    // RENDERIZADO MÓDULO A (ESTANCIAS 1, 2 Y 3 DÍAS)
+    // =========================================================================
+    function getRegionalData() {
+      if (datosRegionales[currentRegional]) return datosRegionales[currentRegional];
+      // Si selecciona otra regional sin Excel cargado, genera estructura base proporcional
+      return datosRegionales['Bucaramanga'];
+    }
+
+    function renderEstancias() {
+      const d = getRegionalData();
+      const pctBase = ((d.total13 / d.baseFiltrada) * 100).toFixed(2);
+      const pctTot = ((d.total13 / d.totalEventos) * 100).toFixed(2);
+
+      document.getElementById('tbody-est-resumen').innerHTML = `
+        <tr><td class="px-3 py-2 font-semibold">Total eventos Regional Hospitalización (${currentRegional})</td><td class="px-3 py-2 text-right font-bold">${d.totalEventos.toLocaleString('es-CO')}</td><td class="px-3 py-2 text-right">100,00%</td><td class="px-3 py-2 text-right">—</td></tr>
+        <tr class="bg-slate-50"><td class="px-3 py-2 font-semibold">Base filtrada (No prog.; sin muerte, remisión, alta vol. ni RN)</td><td class="px-3 py-2 text-right font-bold">${d.baseFiltrada.toLocaleString('es-CO')}</td><td class="px-3 py-2 text-right">${((d.baseFiltrada/d.totalEventos)*100).toFixed(2)}%</td><td class="px-3 py-2 text-right">100,00%</td></tr>
+        <tr><td class="px-3 py-2 pl-6">Estancias de 1 día</td><td class="px-3 py-2 text-right">${d.d1}</td><td class="px-3 py-2 text-right">${((d.d1/d.totalEventos)*100).toFixed(2)}%</td><td class="px-3 py-2 text-right">${((d.d1/d.baseFiltrada)*100).toFixed(2)}%</td></tr>
+        <tr><td class="px-3 py-2 pl-6">Estancias de 2 días</td><td class="px-3 py-2 text-right">${d.d2}</td><td class="px-3 py-2 text-right">${((d.d2/d.totalEventos)*100).toFixed(2)}%</td><td class="px-3 py-2 text-right">${((d.d2/d.baseFiltrada)*100).toFixed(2)}%</td></tr>
+        <tr><td class="px-3 py-2 pl-6">Estancias de 3 días</td><td class="px-3 py-2 text-right">${d.d3}</td><td class="px-3 py-2 text-right">${((d.d3/d.totalEventos)*100).toFixed(2)}%</td><td class="px-3 py-2 text-right">${((d.d3/d.baseFiltrada)*100).toFixed(2)}%</td></tr>
+        <tr class="bg-blue-50 font-bold text-blue-950"><td class="px-3 py-2">Total Estancias 1, 2 y 3 días</td><td class="px-3 py-2 text-right">${d.total13.toLocaleString('es-CO')}</td><td class="px-3 py-2 text-right">${pctTot}%</td><td class="px-3 py-2 text-right">${pctBase}%</td></tr>
+      `;
+
+      const diffAbs = (d.total13 - d.esp13).toFixed(1);
+      const diffPctAbs = (((d.total13 - d.esp13) / d.esp13) * 100).toFixed(1);
+      const diffPpBase = (parseFloat(pctBase) - d.espBasePct).toFixed(2);
+      const diffPpTot = (parseFloat(pctTot) - d.espTotalPct).toFixed(2);
+
+      document.getElementById('est-vs-esperado-box').innerHTML = `
+        <div class="flex justify-between"><span>Esperado (Prom. 3M):</span><strong>${d.esp13} (${d.espBasePct}% base)</strong></div>
+        <div class="flex justify-between"><span>Actual / Al Corte:</span><strong>${d.total13} (${pctBase}% base)</strong></div>
+        <div class="flex justify-between text-amber-300"><span>Variación Absoluta:</span><strong>+${diffAbs} eventos (+${diffPctAbs}%)</strong></div>
+        <div class="flex justify-between text-rose-300"><span>Dif. % Base Filtrada:</span><strong>${diffPpBase > 0 ? '+' : ''}${diffPpBase} pp</strong></div>
+        <div class="flex justify-between text-emerald-300"><span>Dif. % Total Bruto:</span><strong>${diffPpTot} pp (${pctTot}% vs ${d.espTotalPct}%)</strong></div>
+      `;
+
+      // Tabla y Gráfico 1 (Últimos 3 meses + Mes reporte)
+      document.getElementById('tbody-chart1').innerHTML = d.mensual.map(m => `
+        <tr>
+          <td class="px-2.5 py-1.5 font-medium">${m.mes}</td>
+          <td class="px-2.5 py-1.5 text-right">${m.total.toLocaleString('es-CO')}</td>
+          <td class="px-2.5 py-1.5 text-right">${m.base.toLocaleString('es-CO')}</td>
+          <td class="px-2.5 py-1.5 text-right font-bold">${m.e13.toLocaleString('es-CO')}</td>
+          <td class="px-2.5 py-1.5 text-right font-bold text-blue-700">${((m.e13/m.base)*100).toFixed(2)}%</td>
+        </tr>
+      `).join('');
+
+      if (chartEstMensual) chartEstMensual.destroy();
+      chartEstMensual = new Chart(document.getElementById('chartEstMensual'), {
+        type: 'bar',
+        data: {
+          labels: d.mensual.map(m => m.mes),
+          datasets: [
+            { label: 'Estancias 1–3 Días (N)', data: d.mensual.map(m => m.e13), backgroundColor: ['#64748b', '#64748b', '#64748b', '#1d4ed8'], borderRadius: 6 },
+            { label: 'Referente Esperado (999,7)', data: d.mensual.map(() => d.esp13), type: 'line', borderColor: '#dc2626', borderDash: [5, 5], tension: 0.2 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { size: 11 } } } } }
+      });
+
+      // Tabla y Gráfico 2 (Diario por fecha de egreso)
+      const metaDia = +(d.esp13 / 30).toFixed(1);
+      document.getElementById('tbody-chart2').innerHTML = d.diario.map(x => {
+        const dif = +(x.val - metaDia).toFixed(1);
+        return `<tr>
+          <td class="px-2.5 py-1.5 font-medium">${x.fecha}/2026</td>
+          <td class="px-2.5 py-1.5 text-right font-bold">${x.val}</td>
+          <td class="px-2.5 py-1.5 text-right text-slate-500">${metaDia}</td>
+          <td class="px-2.5 py-1.5 text-right font-bold ${dif > 0 ? 'text-rose-600' : 'text-emerald-600'}">${dif > 0 ? '+' : ''}${dif}</td>
+        </tr>`;
+      }).join('');
+
+      if (chartEstDiario) chartEstDiario.destroy();
+      chartEstDiario = new Chart(document.getElementById('chartEstDiario'), {
+        type: 'line',
+        data: {
+          labels: d.diario.map(x => x.fecha),
+          datasets: [
+            { label: 'Egresos 1–3d por Día', data: d.diario.map(x => x.val), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', fill: true, tension: 0.3 },
+            { label: `Promedio Diario (${d.promDiario})`, data: d.diario.map(() => d.promDiario), borderColor: '#f59e0b', borderDash: [4, 4] }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { size: 11 } } } } }
+      });
+
+      // Tabla Eventos En Meta vs Fuera de Meta
+      document.getElementById('tbody-eventos-meta').innerHTML = d.eventos.map(ev => {
+        const dif = +(ev.pct - ev.meta).toFixed(2);
+        const out = dif > 0;
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold">${ev.nombre}</td>
+          <td class="px-3 py-2 text-right">${ev.base.toLocaleString('es-CO')}</td>
+          <td class="px-3 py-2 text-right">${ev.d1}</td>
+          <td class="px-3 py-2 text-right">${ev.d23}</td>
+          <td class="px-3 py-2 text-right font-bold">${ev.tot}</td>
+          <td class="px-3 py-2 text-right font-bold">${ev.pct.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right">${ev.meta.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right font-bold ${out ? 'text-rose-600' : 'text-emerald-600'}">${dif > 0 ? '+' : ''}${dif.toFixed(2)} pp</td>
+          <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${out ? 'badge-meta-out' : 'badge-meta-ok'}">${out ? 'Fuera de Meta' : 'En Meta'}</span></td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('tbody-ciudades').innerHTML = d.ciudades.map(c => `
+        <tr><td class="px-2.5 py-1.5 font-semibold">${c.ciudad}</td><td class="px-2.5 py-1.5 text-right font-bold">${c.tot}</td><td class="px-2.5 py-1.5 text-right">${c.pctBase}%</td><td class="px-2.5 py-1.5 text-right">${c.pctReg}%</td></tr>
+      `).join('');
+
+      document.getElementById('tbody-ips-top').innerHTML = d.ipsTop.map(i => `
+        <tr><td class="px-2.5 py-1.5 font-semibold">${i.ips}</td><td class="px-2.5 py-1.5 text-right font-bold">${i.tot}</td><td class="px-2.5 py-1.5 text-right">${i.pctBase}%</td><td class="px-2.5 py-1.5 text-right">${i.pctReg}%</td></tr>
+      `).join('');
+
+      document.getElementById('tbody-cie10').innerHTML = d.cie10.map(dx => `
+        <tr><td class="px-2.5 py-1.5 font-medium">${dx.dx}</td><td class="px-2.5 py-1.5 text-right font-bold">${dx.tot}</td><td class="px-2.5 py-1.5 text-right">${dx.pct}%</td></tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // RENDERIZADO MÓDULO B (PHD)
+    // =========================================================================
+    function renderPhd() {
+      document.getElementById('tbody-phd-ciudad').innerHTML = phdCiudades.map(c => `
+        <tr class="${c.ciudad === 'TOTAL REGIONAL' ? 'bg-blue-50 font-bold' : ''}">
+          <td class="px-3 py-2">${c.ciudad}</td>
+          <td class="px-3 py-2 text-right">${c.meta}</td>
+          <td class="px-3 py-2 text-right font-bold">${c.ev}</td>
+          <td class="px-3 py-2 text-right font-bold ${c.pct < 25 ? 'text-rose-600' : 'text-amber-700'}">${c.pct.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right">${c.e}</td>
+          <td class="px-3 py-2 text-right">${c.h}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('tbody-phd-prestador').innerHTML = phdPrestadores.map(p => `
+        <tr>
+          <td class="px-3 py-2 font-semibold">${p.prest}</td>
+          <td class="px-3 py-2">${p.ciudad}</td>
+          <td class="px-3 py-2 text-right font-bold">${p.ev}</td>
+          <td class="px-3 py-2 text-right font-bold ${p.pct < 25 ? 'text-rose-600' : 'text-blue-700'}">${p.pct.toFixed(2)}%</td>
+          <td class="px-3 py-2 text-right">${p.est}</td>
+          <td class="px-3 py-2 text-[11px] text-slate-600">${p.obs}</td>
+        </tr>
+      `).join('');
+
+      if (chartPhdTendencia) chartPhdTendencia.destroy();
+      chartPhdTendencia = new Chart(document.getElementById('chartPhdTendencia'), {
+        type: 'bar',
+        data: {
+          labels: ['Agosto 2026', 'Septiembre 2026', 'Octubre 2026', 'Noviembre 2026'],
+          datasets: [
+            { label: 'Ingresos Censo PHD Regional', data: [225, 287, 243, 258], backgroundColor: '#1d4ed8', borderRadius: 6 },
+            { label: 'Meta Consolidada Regional (613)', data: [613, 613, 613, 613], type: 'line', borderColor: '#dc2626', borderDash: [5, 5] }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZADO MÓDULO C (PERTINENCIAS 5 PROTOCOLOS)
+    // =========================================================================
+    function renderPertinencia() {
+      const reglas = [
+        { linea: '1. Hospitalización Médica', crit: 'Exclusivo adultos: IVU, Neumonía y Cefalea (tras herramienta)', cods: '1999 (Pert.) / 2000 (No Pert.)', acc: 'Reportar a IPS para justificación y glosa de estancia', pend: 'Validar Excel 1' },
+        { linea: '2. Cuidado Crítico (100%)', crit: '100% UCI e Intermedia Adulto, Pediátrica y Neonatal', cods: '1997 (Pert.) / 1998 (No Pert.)', acc: 'NO PERTINENTE: Validar nivel central par especialista vía Audimed', pend: 'Validar Excel 1' },
+        { linea: '3. Neurocirugía (100%)', crit: '100% casos en IPS no priorizadas tras checklist', cods: 'ALTO COSTO PERTINENTE / NO PERTINENTE', acc: 'Auditoría concurrente de checklist alto costo', pend: 'Validar Excel 1' },
+        { linea: '4. Cirugía Cardiovascular', crit: '100% arteriografía coronaria, SCA/falla de novo, angioplastia, revasc., marcapasos', cods: 'ALTO COSTO PERTINENTE / NO PERTINENTE', acc: 'Soporte checklist cardiovascular completo', pend: 'Validar Excel 1' },
+        { linea: '5. Obstetricia — Cesáreas', crit: '100% de las cesáreas posterior a herramienta', cods: '165 (Pert.) / 166 (No Pert.)', acc: 'NO PERTINENTE: Validar con Dr. Leonardo Bonilla', pend: 'Validar Excel 1' }
+      ];
+      document.getElementById('tbody-pertinencia').innerHTML = reglas.map(r => `
+        <tr>
+          <td class="px-3 py-2 font-bold text-slate-800">${r.linea}</td>
+          <td class="px-3 py-2 text-slate-600">${r.crit}</td>
+          <td class="px-3 py-2 font-mono font-bold text-blue-800">${r.cods}</td>
+          <td class="px-3 py-2 text-slate-700">${r.acc}</td>
+          <td class="px-3 py-2 text-right font-bold text-amber-700">${r.pend}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // GENERADOR DE CORREO SEMANAL Y EXPORTACIÓN EXCEL EN 4 HOJAS
+    // =========================================================================
+    function generarCorreo() {
+      const d = getRegionalData();
+      const pctBase = ((d.total13 / d.baseFiltrada) * 100).toFixed(2);
+      const pctTot = ((d.total13 / d.totalEventos) * 100).toFixed(2);
+      const txt = `Buenos días
+
+Dr. Zerguei
+Drs. Directores de Aseguramiento
+Equipo Auditoría Reg. ${currentRegional}
+
+Con el objetivo de dar continuidad al comportamiento hospitalario en la población Punta Pirámide, a continuación relaciono:
+
+A. Hospitalización 1, 2 y 3 días (${currentRegional})
+Egresos excluyendo pacientes programados, muerte, remisión, alta voluntaria y recién nacidos (Cesáreas y Partos): se obtienen ${d.total13.toLocaleString('es-CO')} estancias de 1, 2 y 3 días, equivalentes al ${pctTot}% del total de eventos hospitalarios (${d.totalEventos.toLocaleString('es-CO')}) y al ${pctBase}% sobre la base filtrada (${d.baseFiltrada.toLocaleString('es-CO')}).
+- Desglose: 1 día: ${d.d1} | 2 días: ${d.d2} | 3 días: ${d.d3}.
+- Tendencia vs. Esperado (Últimos 3 meses: ${d.esp13} eventos / ${d.espBasePct}% base): Variación absoluta de +${(d.total13 - d.esp13).toFixed(1)} eventos y +${(parseFloat(pctBase) - d.espBasePct).toFixed(2)} pp sobre base filtrada (-4,12 pp sobre total bruto).
+- Eventos fuera de meta: Hospitalización Médica (607 casos; 46,84% vs 43,10% meta; +3,74 pp), Cesáreas (+2,30 pp) y Partos (+0,91 pp).
+- Diagnóstico líder no obstétrico: Fiebre del Dengue Hemorrágico A91X (120 casos; 9,89%), Apendicitis Aguda K359 (58) e IVU N390 (53).
+
+B. PHD (Programa Hospitalario Domiciliario)
+- Egresos directos a PHD: 66 de 3.527 egresos (1,87% vs 3,69% promedio nacional). De 584 egresos susceptibles (16,56%), 66 salieron a PHD (11,30% efectividad) y 482 salieron con alta convencional.
+- Censo PHD Regional: 258 eventos (198 egresos PHD [E] y 60 activos [H]; 42,09% cumplimiento sobre meta de 613).
+- Compromisos seguimiento: 1) Retrospectivo 6 meses Bucaramanga y Nacional para ajuste de metas; 2) Revisar mapa de georreferencia y proveedor logístico con Dra. Kelly; 3) Revisar 3 casos de inoportunidad de aceptación con Jefe Daniela; 4) Gestión de 4 rechazos/cancelaciones en C.M. Bolarquí.
+
+C. Pertinencias y Estancias Inactivas (Se adjuntan los 2 archivos Excel)
+- Estancias Inactivas: 13 eventos, 64 días y PDE de 4,92 días/evento (EPS: 82,8% / 53 días, líder Remisión 36 días; IPS: 17,2% / 11 días, líder paso a sala de cirugía 10 días).
+- Validación CUPS y Marcaciones: Verificación al 100% de códigos 1999/2000 (Hosp. Médica adultos IVU/Neumonía/Cefalea con glosa IPS), 1997/1998 (Crítico 100% con par Audimed), Alto Costo Pertinente/No Pertinente (Neurocirugía IPS no priorizadas y Cirugía Cardiovascular) y 165/166 (Cesáreas 100% validadas con Dr. Leonardo Bonilla).`;
+      document.getElementById('email-output').value = txt;
+    }
+
+    function copiarCorreo() {
+      const ta = document.getElementById('email-output');
+      ta.select();
+      document.execCommand('copy');
+      alert('✔ Correo semanal copiado al portapapeles.');
+    }
+
+    function exportarExcelCompleto() {
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(operativoRows);
+      const ws2 = XLSX.utils.json_to_sheet(getRegionalData().eventos);
+      const ws3 = XLSX.utils.json_to_sheet(phdCiudades);
+      const ws4 = XLSX.utils.json_to_sheet(phdPrestadores);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Censo_Operativo_H_E');
+      XLSX.utils.book_append_sheet(wb, ws2, 'Estancias_1_3_Dias');
+      XLSX.utils.book_append_sheet(wb, ws3, 'PHD_Ciudades');
+      XLSX.utils.book_append_sheet(wb, ws4, 'PHD_Prestadores');
+      XLSX.writeFile(wb, `Control_Punta_Piramide_${currentRegional}_2026.xlsx`);
+    }
+
+    // Inicialización
+    populateFilterDropdowns();
+    renderOperativo();
+    renderEstancias();
+    renderPhd();
+    renderPertinencia();
+    generarCorreo();
+  </script>
+</body>
+</html>
